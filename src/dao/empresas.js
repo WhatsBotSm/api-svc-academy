@@ -1,0 +1,61 @@
+import { db } from '../configuraciones/baseDatos.js'
+
+// Origen: GET /enlace/empresas del boceto
+export const listar = (x = db) => x.all(`SELECT * FROM empresa ORDER BY razon_social`)
+export const listarIniciativas = (x = db) => x.all(`SELECT * FROM iniciativa_empresa ORDER BY nombre_proyecto`)
+
+export const existe = (id, x = db) => x.one(`SELECT id_empresa FROM empresa WHERE id_empresa = $1`, [id])
+
+// Origen: POST /enlace/empresas. Al crearla todo el cupo está libre (cupo_actual = cupo_total_alumno).
+export const crear = (e, x = db) =>
+  x.one(
+    `INSERT INTO empresa (razon_social, direccion, telefono, cupo_total_alumno, apoyos, horarios, monto, cupo_actual, activo)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $4, COALESCE($8, true)) RETURNING *`,
+    [e.razon_social, e.direccion, e.telefono, e.cupo_total_alumno, e.apoyos, e.horarios, e.monto, e.activo],
+  )
+
+// Origen: PUT /enlace/empresas/:id. Se llama dentro de una transacción después de bloquear(),
+// para que una asignación simultánea no deje el cupo libre desfasado.
+export const bloquear = (id, x) => x.one(`SELECT id_empresa FROM empresa WHERE id_empresa = $1 FOR UPDATE`, [id])
+
+export const contarAsignacionesActivas = async (id, x = db) =>
+  (await x.one(`SELECT COUNT(*)::int AS n FROM asignacion WHERE id_empresa = $1 AND estatus = 'ACTIVA'`, [id])).n
+
+export const actualizar = (id, e, usados, x = db) =>
+  x.one(
+    `UPDATE empresa SET razon_social = $1, direccion = $2, telefono = $3, cupo_total_alumno = $4, apoyos = $5,
+            horarios = $6, monto = $7, cupo_actual = GREATEST(0, $4::int - $10::int), activo = COALESCE($8, activo)
+      WHERE id_empresa = $9 RETURNING *`,
+    [e.razon_social, e.direccion, e.telefono, e.cupo_total_alumno, e.apoyos, e.horarios, e.monto, e.activo, id, usados],
+  )
+
+// Origen: POST /enlace/empresas/:id/iniciativas
+export const crearIniciativa = (idEmpresa, i, x = db) =>
+  x.one(
+    `INSERT INTO iniciativa_empresa (nombre_proyecto, descripcion, cupo_por_iniciativa, objetivo_proyecto, duracion,
+                                     fecha_inicio, fecha_fin, id_empresa)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+    [i.nombre_proyecto, i.descripcion, i.cupo_por_iniciativa, i.objetivo_proyecto, i.duracion, i.fecha_inicio, i.fecha_fin, idEmpresa],
+  )
+
+// Origen: PUT /enlace/iniciativas/:id
+export const actualizarIniciativa = (id, i, x = db) =>
+  x.one(
+    `UPDATE iniciativa_empresa SET nombre_proyecto = $1, descripcion = $2, cupo_por_iniciativa = $3,
+            objetivo_proyecto = $4, duracion = $5, fecha_inicio = $6, fecha_fin = $7
+      WHERE id_iniciativa_empresa = $8 RETURNING *`,
+    [i.nombre_proyecto, i.descripcion, i.cupo_por_iniciativa, i.objetivo_proyecto, i.duracion, i.fecha_inicio, i.fecha_fin, id],
+  )
+
+// Origen: DELETE /enlace/iniciativas/:id. Solo se borra si nunca se usó en una asignación
+// (el NOT EXISTS va en el mismo DELETE para no depender de una consulta previa).
+export const eliminarIniciativaSinUso = (id, x = db) =>
+  x.one(
+    `DELETE FROM iniciativa_empresa i WHERE i.id_iniciativa_empresa = $1
+        AND NOT EXISTS (SELECT 1 FROM asignacion a WHERE a.id_iniciativa_empresa = i.id_iniciativa_empresa)
+     RETURNING id_iniciativa_empresa`,
+    [id],
+  )
+
+export const existeIniciativa = (id, x = db) =>
+  x.one(`SELECT id_iniciativa_empresa FROM iniciativa_empresa WHERE id_iniciativa_empresa = $1`, [id])

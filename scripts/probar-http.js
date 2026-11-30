@@ -28,6 +28,12 @@ const falso = http.createServer(async (req, res) => {
     const pd = Object.fromEntries(personal_dual_ids.filter((id) => personalDual.has(id)).map((id) => [id, { id_personal_dual: id, ...personalDual.get(id) }]))
     return responder(res, 200, { personas: encontradas, personal_dual: pd })
   }
+  const pdm = /^\/api\/internal\/personal-dual\/(\d+)$/.exec(req.url)
+  if (pdm) {
+    const pd = personalDual.get(Number(pdm[1]))
+    if (!pd) return responder(res, 404)
+    return responder(res, 200, { id_personal_dual: Number(pdm[1]), tipo: pd.tipo, id_empresa: pd.id_empresa ?? null, id_persona: null, activo: pd.activo ?? true })
+  }
   const m = /^\/api\/internal\/cuentas\/(\d+)$/.exec(req.url)
   if (!m) return res.writeHead(404).end()
   const id = Number(m[1])
@@ -83,8 +89,11 @@ const st = (r, s) => [r.status === s, `(status ${r.status} ${r.txt.slice(0, 160)
 // Datos de prueba: personas ficticias (ids altos) y un programa temporal
 const PERSONA_CON_PERFIL = 900_001, PERSONA_SIN_PERFIL = 900_002, PERSONA_DUPLICADA = 900_003
 const NUEVO = 900_010, SIN_MATRICULA = 900_011, MATRICULA_OCUPADA = 900_012, DE_ENLACE = 900_020, MENTOR = 900_021
-const PERSONAS_PRUEBA = [PERSONA_CON_PERFIL, PERSONA_SIN_PERFIL, PERSONA_DUPLICADA, NUEVO, SIN_MATRICULA, MATRICULA_OCUPADA, DE_ENLACE]
+const OTRO = 900_013
+const PERSONAS_PRUEBA = [PERSONA_CON_PERFIL, PERSONA_SIN_PERFIL, PERSONA_DUPLICADA, NUEVO, SIN_MATRICULA, MATRICULA_OCUPADA, DE_ENLACE, OTRO]
 let idPrograma, idProgramaInactivo
+const programasCreados = []
+let formatosInsertados = []
 const empresasCreadas = []
 try {
   idPrograma = (await db.one(`INSERT INTO cat_programa_educativo (division, nombre_carrera, "version") VALUES ('PRUEBA','Programa de prueba','2024') RETURNING id_cat_programa_educativo`)).id_cat_programa_educativo
@@ -320,6 +329,112 @@ try {
   check('GET /enlace/dashboard 200 con los seis indicadores enteros', r.status === 200 && claves.every((k) => Number.isInteger(r.json?.[k])), r.txt)
   check('solicitudes_abiertas coincide con la BD', r.json?.solicitudes_abiertas === abiertasBd, `(${r.json?.solicitudes_abiertas} vs ${abiertasBd})`)
 
+  console.log('— programas y asignaturas')
+  r = await get('/enlace/programas', enlace)
+  check('GET /enlace/programas incluye los inactivos', r.status === 200 && r.json?.some((p) => p.id_cat_programa_educativo === idProgramaInactivo))
+  r = await post('/enlace/programas', enlace, { division: 'TIC', nombre_carrera: 'Prog X', duracion: 4, version: '2019' }); check('versión fuera de 2020/2024 → 400', ...st(r, 400))
+  r = await post('/enlace/programas', enlace, { division: 'TIC', nombre_carrera: 'Programa nuevo (prueba)', duracion: 4, version: 2020 })
+  check('POST /enlace/programas 201 (duración y versión numéricas se guardan como texto)', r.status === 201 && r.json?.version === '2020' && r.json?.duracion === '4' && r.json?.activo === true, r.txt)
+  const progNuevo = r.json
+  if (progNuevo?.id_cat_programa_educativo) programasCreados.push(progNuevo.id_cat_programa_educativo)
+  r = await put(`/enlace/programas/${progNuevo.id_cat_programa_educativo}`, enlace, { ...progNuevo, activo: false })
+  check('PUT programa: se puede desactivar', r.status === 200 && r.json?.activo === false, r.txt)
+  r = await put('/enlace/programas/999999', enlace, { division: 'A', nombre_carrera: 'B', duracion: 1, version: '2024' }); check('PUT programa inexistente → 404', ...st(r, 404))
+  r = await post('/enlace/asignaturas', enlace, { nombre: 'X', clave: 'X1', id_cat_programa_educativo: progNuevo.id_cat_programa_educativo }); check('asignatura en programa inactivo → 400', ...st(r, 400))
+  r = await post('/enlace/asignaturas', enlace, { nombre: 'Sin clave', id_cat_programa_educativo: idPrograma }); check('asignatura sin clave → 400', ...st(r, 400))
+  const mat1 = (await post('/enlace/asignaturas', enlace, { nombre: 'Materia uno', clave: 'PR-01', ubicacion: 7, horas_totales: '60', id_cat_programa_educativo: idPrograma })).json
+  const mat2 = (await post('/enlace/asignaturas', enlace, { nombre: 'Materia dos', clave: 'PR-02', ubicacion: '7', id_cat_programa_educativo: idPrograma })).json
+  check('POST /enlace/asignaturas 201 (ubicación y horas normalizadas)', mat1?.ubicacion === '7' && mat1?.horas_totales === 60 && mat1?.optativa === false, JSON.stringify(mat1))
+  r = await put(`/enlace/asignaturas/${mat2.id_asignatura}`, enlace, { nombre: 'Materia dos v2', clave: 'PR-02', optativa: true })
+  check('PUT asignatura 200', r.status === 200 && r.json?.nombre === 'Materia dos v2' && r.json?.optativa === true, r.txt)
+  r = await get(`/enlace/asignaturas?programa=${idPrograma}`, enlace); check('GET /enlace/asignaturas?programa= filtra por programa', r.status === 200 && r.json?.length === 2 && r.json[0].clave === 'PR-01', r.txt.slice(0, 200))
+  r = await get('/enlace/asignaturas?programa=abc', enlace); check('programa inválido en el filtro → 400', ...st(r, 400))
+  const matAjena = (await db.one(`INSERT INTO asignatura (nombre, clave, id_cat_programa_educativo) VALUES ('Ajena', 'AJ-1', $1) RETURNING id_asignatura`, [idProgramaInactivo])).id_asignatura
+
+  console.log('— asignaciones')
+  const emp4 = await crearEmp({ razon_social: 'Empresa cuatro (prueba)', cupo_total_alumno: 1 })
+  const ini4 = (await post(`/enlace/empresas/${emp4.id_empresa}/iniciativas`, enlace, { nombre_proyecto: 'Iniciativa cuatro', cupo_por_iniciativa: 1 })).json
+  personalDual.set(85, { tipo: 'MENTOR_UE', id_empresa: emp2.id_empresa, persona: { nombre_completo: 'Mentor UE Empresa Dos', rol: 'MENTOR_UE' } })
+  personalDual.set(86, { tipo: 'MENTOR_UE', id_empresa: emp4.id_empresa, persona: { nombre_completo: 'Mentor UE Empresa Cuatro', rol: 'MENTOR_UE' } })
+  personalDual.set(82, { tipo: 'MENTOR_ACADEMICO', persona: { nombre_completo: 'Mentora Académica Uno', rol: 'MENTOR_ACADEMICO' } })
+  personalDual.set(83, { tipo: 'MENTOR_ACADEMICO', persona: { nombre_completo: 'Mentor Académico Dos', rol: 'MENTOR_ACADEMICO' } })
+  personalDual.set(84, { tipo: 'MENTOR_ACADEMICO', activo: false, persona: { nombre_completo: 'Inactivo', rol: 'MENTOR_ACADEMICO' } })
+  const idNuevo = (await db.one('SELECT id_alumno FROM alumno WHERE id_persona = $1', [NUEVO])).id_alumno
+  const idOtro = (await db.one(`INSERT INTO alumno (matricula, cuatrimestre_actual, id_cat_programa_educativo, id_persona) VALUES ('PRUEBA-0013', 7, $1, $2) RETURNING id_alumno`, [idPrograma, OTRO])).id_alumno
+  const base = { id_alumno: idNuevo, id_empresa: emp2.id_empresa, id_iniciativa_empresa: ini2.id_iniciativa_empresa, cuatrimestre: 7, duracion_estancia_dual: 4, dias_asistencia: 'Lunes a viernes', horario: '9 a 15', ids_asignaturas: [mat1.id_asignatura, mat2.id_asignatura] }
+
+  r = await post('/enlace/asignaciones', mentorUe, base); check('mentor UE no crea asignaciones (403)', ...st(r, 403))
+  r = await post('/enlace/asignaciones', enlace, { ...base, ids_asignaturas: [] }); check('sin materias → 400', ...st(r, 400))
+  r = await post('/enlace/asignaciones', enlace, { ...base, cuatrimestre: 0 }); check('cuatrimestre 0 → 400', ...st(r, 400))
+  r = await post('/enlace/asignaciones', enlace, { ...base, id_alumno: 999999 }); check('alumno inexistente → 404', ...st(r, 404))
+  r = await post('/enlace/asignaciones', enlace, { ...base, id_empresa: emp.id_empresa, id_iniciativa_empresa: null }); check('empresa inactiva → 404', ...st(r, 404))
+  r = await post('/enlace/asignaciones', enlace, { ...base, id_iniciativa_empresa: ini4.id_iniciativa_empresa }); check('iniciativa de otra empresa → 400', ...st(r, 400))
+  r = await post('/enlace/asignaciones', enlace, { ...base, ids_asignaturas: [mat1.id_asignatura, matAjena] }); check('materia de otro programa → 400', ...st(r, 400))
+  r = await post('/enlace/asignaciones', enlace, { ...base, id_mentor_ue: 86 }); check('Mentor de UE de otra empresa → 400', ...st(r, 400))
+  r = await post('/enlace/asignaciones', enlace, { ...base, id_mentor_ue: 82 }); check('un Mentor Académico como Mentor de UE → 400', ...st(r, 400))
+  r = await post('/enlace/asignaciones', enlace, { ...base, id_personal_dual: 84 }); check('Mentor Académico desactivado → 409', ...st(r, 409))
+  r = await post('/enlace/asignaciones', enlace, { ...base, id_personal_dual: 999 }); check('mentor que personal no conoce → 400', ...st(r, 400))
+
+  const formatosAntes = await db.all('SELECT clave FROM cat_formato')
+  if (formatosAntes.length === 0) {
+    r = await post('/enlace/asignaciones', enlace, base)
+    check('sin catálogo de formatos → 500 con mensaje claro (y no se crea nada)', r.status === 500 && /catálogo de formatos/.test(r.json?.error ?? '') &&
+      !(await db.one('SELECT 1 FROM asignacion WHERE id_alumno = $1', [idNuevo])), r.txt)
+  }
+  const clavesFormato = new Set(formatosAntes.map((f) => f.clave))
+  for (const [clave, codigo, nombre] of [['K', 'FOR-GSE-SAC-01-K', 'Plan de Formación'], ['L', 'FOR-GSE-SAC-01-L', 'Plan de Rotación'], ['M', 'FOR-GSE-SAC-01-M', 'Puesto de Aprendizaje'], ['N', 'FOR-GSE-SAC-01-Ñ', 'Reporte de Actividades'], ['O', 'FOR-GSE-SAC-01-O', 'Seguimiento y Evaluación']]) {
+    if (!clavesFormato.has(clave)) formatosInsertados.push((await db.one('INSERT INTO cat_formato (clave, codigo, nombre) VALUES ($1, $2, $3) RETURNING id_formatos', [clave, codigo, nombre])).id_formatos)
+  }
+
+  r = await post('/enlace/asignaciones', enlace, { ...base, id_mentor_ue: 85, id_personal_dual: 82 })
+  check('POST /enlace/asignaciones 201 ACTIVA', r.status === 201 && r.json?.estatus === 'ACTIVA' && r.json?.duracion_estancia_dual === '4', r.txt)
+  const asigNuevo = r.json
+  const rels = await db.all(`SELECT f.clave, r.parcial, r.estatus, r.estatus_evaluacion FROM rel_formato_asignacion r JOIN cat_formato f USING (id_formatos) WHERE r.id_asignacion = $1 ORDER BY f.clave, r.parcial`, [asigNuevo.id_asignacion])
+  check('se generan K, L, M, O y Ñ ×3 parciales en BORRADOR / PENDIENTE', rels.map((x) => `${x.clave}${x.parcial}`).join() === 'K0,L0,M0,N1,N2,N3,O0' && rels.every((x) => x.estatus === 'BORRADOR' && x.estatus_evaluacion === 'PENDIENTE'), JSON.stringify(rels))
+  check('se guardan las materias de la estancia', (await db.one('SELECT COUNT(*)::int AS n FROM rel_asignacion_asignatura WHERE id_asignacion = $1', [asigNuevo.id_asignacion])).n === 2)
+  check('la solicitud abierta a esa empresa queda ACEPTADA', (await db.one('SELECT estatus FROM solicitud_interes WHERE id_solicitud = $1', [sol2.id_solicitud])).estatus === 'ACEPTADA')
+  check('el cupo libre se recalcula con las activas (3 - 2 = 1)', (await db.one('SELECT cupo_actual FROM empresa WHERE id_empresa = $1', [emp2.id_empresa])).cupo_actual === 1)
+  const bit1 = await db.all('SELECT evento, id_cat_user FROM bitacora_asignacion WHERE id_asignacion = $1', [asigNuevo.id_asignacion])
+  check('bitácora: ASIGNACION_CREADA con quién la hizo', bit1.length === 1 && bit1[0].evento === 'ASIGNACION_CREADA' && bit1[0].id_cat_user === 1, JSON.stringify(bit1))
+  r = await post('/enlace/asignaciones', enlace, base); check('el alumno ya tiene una asignación activa → 409', ...st(r, 409))
+
+  const baseOtro = { ...base, id_alumno: idOtro, id_empresa: emp4.id_empresa, id_iniciativa_empresa: ini4.id_iniciativa_empresa }
+  const dobles = await Promise.all([post('/enlace/asignaciones', enlace, baseOtro), post('/enlace/asignaciones', enlace, baseOtro)])
+  check('2 altas simultáneas del mismo alumno: solo una se crea', dobles.filter((x) => x.status === 201).length === 1 && dobles.filter((x) => x.status === 409).length === 1, `(${dobles.map((x) => x.status).join(',')})`)
+  const asigOtro = dobles.find((x) => x.status === 201)?.json
+  check('empresa cuatro sin cupo libre tras la asignación', (await db.one('SELECT cupo_actual FROM empresa WHERE id_empresa = $1', [emp4.id_empresa])).cupo_actual === 0)
+
+  r = await get('/enlace/asignaciones?estatus=XYZ', enlace); check('filtro de estatus inválido → 400', ...st(r, 400))
+  r = await get('/enlace/asignaciones?estatus=ACTIVA', enlace)
+  const vistaA = r.json?.find((x) => x.id_asignacion === asigNuevo.id_asignacion)
+  check('GET /enlace/asignaciones con nombres del alumno y de los dos mentores (personal)', r.status === 200 && vistaA?.alumno?.nombre_completo === 'Alumno Nuevo Prueba' &&
+    vistaA?.mentor_ue?.nombre_completo === 'Mentor UE Empresa Dos' && vistaA?.mentor_academico?.nombre_completo === 'Mentora Académica Uno' && vistaA?.parciales_pendientes === 3, JSON.stringify(vistaA)?.slice(0, 300))
+  r = await get('/enlace/asignaciones', mentorUe); check('mentor UE → 403', ...st(r, 403))
+
+  r = await put(`/enlace/asignaciones/${asigNuevo.id_asignacion}/mentores`, enlace, {}); check('PUT mentores sin datos → 400', ...st(r, 400))
+  r = await put(`/enlace/asignaciones/${asigNuevo.id_asignacion}/mentores`, enlace, { id_mentor_ue: 86 }); check('PUT Mentor de UE de otra empresa → 400', ...st(r, 400))
+  r = await put('/enlace/asignaciones/999999/mentores', enlace, { id_personal_dual: 83 }); check('PUT mentores de asignación inexistente → 404', ...st(r, 404))
+  r = await put(`/enlace/asignaciones/${asigNuevo.id_asignacion}/mentores`, enlace, { id_personal_dual: 83 })
+  check('PUT mentores 200 cambia el Mentor Académico', r.status === 200 && r.json?.id_personal_dual === 83, r.txt)
+  await put(`/enlace/asignaciones/${asigNuevo.id_asignacion}/mentores`, enlace, { id_personal_dual: 83 })
+  r = await get(`/enlace/asignaciones/${asigNuevo.id_asignacion}/bitacora`, enlace)
+  check('bitácora: el cambio de mentor se registra una vez (repetirlo no duplica)', r.status === 200 && r.json?.map((x) => x.evento).join() === 'ASIGNACION_CREADA,MENTOR_ACADEMICO_ASIGNADO' && /82 → 83/.test(r.json?.[1]?.descripcion ?? ''), r.txt.slice(0, 300))
+
+  r = await put(`/enlace/asignaciones/${asigOtro.id_asignacion}/estatus`, enlace, { estatus: 'PAUSADA' }); check('PUT estatus inválido → 400', ...st(r, 400))
+  r = await put(`/enlace/asignaciones/${asigOtro.id_asignacion}/estatus`, enlace, { estatus: 'FINALIZADA' })
+  check('FINALIZADA libera el cupo', r.status === 200 && r.json?.estatus === 'FINALIZADA' && (await db.one('SELECT cupo_actual FROM empresa WHERE id_empresa = $1', [emp4.id_empresa])).cupo_actual === 1, r.txt)
+  r = await post('/enlace/asignaciones', enlace, { ...baseOtro, id_iniciativa_empresa: null }); check('otra asignación vigente en el mismo cuatrimestre → 409', ...st(r, 409))
+  r = await post('/enlace/asignaciones', enlace, { ...baseOtro, id_iniciativa_empresa: null, cuatrimestre: 8 })
+  check('nueva asignación en otro cuatrimestre 201', ...st(r, 201))
+  r = await put(`/enlace/asignaciones/${asigOtro.id_asignacion}/estatus`, enlace, { estatus: 'ACTIVA' }); check('reactivar con otra activa del alumno → 409', ...st(r, 409))
+  r = await put(`/enlace/asignaciones/${asigOtro.id_asignacion}/estatus`, enlace, { estatus: 'FINALIZADA' }); check('mismo estatus: 200 sin cambios', r.status === 200 && r.json?.estatus === 'FINALIZADA')
+  r = await get(`/enlace/asignaciones/${asigOtro.id_asignacion}/bitacora`, enlace)
+  check('bitácora del cambio de estatus (una entrada por cambio real)', r.json?.map((x) => x.descripcion).filter((d) => /Estatus/.test(d)).join('|') === 'Estatus: ACTIVA → FINALIZADA', r.txt.slice(0, 300))
+
+  r = await get('/alumno/dashboard', nuevo)
+  check('panel del alumno: asignación con 7 formatos, 2 materias y 3 evaluaciones pendientes', r.status === 200 && r.json?.asignacion?.id_asignacion === asigNuevo.id_asignacion &&
+    r.json?.formatos?.length === 7 && r.json?.materias === 2 && r.json?.evaluaciones_pendientes === 3, r.txt.slice(0, 300))
+
   await new Promise((res) => falso.close(res))
   cuentas.set(80, activa('ENLACE_DUAL', []))
   r = await get('/sesion', token(80)); check('personal caído y sin caché → 503 (no se acepta a ciegas)', ...st(r, 503))
@@ -329,13 +444,20 @@ try {
   academy.kill()
   falso.close()
   if (empresasCreadas.length) {
+    const asigs = `SELECT id_asignacion FROM asignacion WHERE id_empresa = ANY($1)`
+    for (const tabla of ['bitacora_asignacion', 'rel_formato_asignacion', 'rel_asignacion_asignatura']) {
+      await db.query(`DELETE FROM ${tabla} WHERE id_asignacion IN (${asigs})`, [empresasCreadas])
+    }
     await db.query('DELETE FROM asignacion WHERE id_empresa = ANY($1)', [empresasCreadas])
     await db.query('DELETE FROM solicitud_interes WHERE id_empresa = ANY($1)', [empresasCreadas])
     await db.query('DELETE FROM iniciativa_empresa WHERE id_empresa = ANY($1)', [empresasCreadas])
     await db.query('DELETE FROM empresa WHERE id_empresa = ANY($1)', [empresasCreadas])
   }
   await db.query('DELETE FROM alumno WHERE id_persona = ANY($1)', [PERSONAS_PRUEBA])
-  await db.query('DELETE FROM cat_programa_educativo WHERE id_cat_programa_educativo = ANY($1)', [[idPrograma, idProgramaInactivo].filter(Boolean)])
+  const programas = [idPrograma, idProgramaInactivo, ...programasCreados].filter(Boolean)
+  await db.query('DELETE FROM asignatura WHERE id_cat_programa_educativo = ANY($1)', [programas])
+  await db.query('DELETE FROM cat_programa_educativo WHERE id_cat_programa_educativo = ANY($1)', [programas])
+  if (formatosInsertados.length) await db.query('DELETE FROM cat_formato WHERE id_formatos = ANY($1)', [formatosInsertados])
   await pool.end()
 }
 process.exit(mal ? 1 : 0)

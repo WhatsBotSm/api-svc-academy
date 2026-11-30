@@ -65,10 +65,32 @@ scripts/                Pruebas
 | GET | `/enlace/solicitudes?estatus=` | Enlace + `solicitudes:gestionar`. Con el nombre del alumno desde personal |
 | PUT | `/enlace/solicitudes/:id` | Ídem. `{ estatus }`; reabrir no puede dejar al alumno con dos abiertas (409) |
 | GET | `/enlace/alumnos-sin-asignar` | Enlace + `asignaciones:gestionar`. Alumnos activos sin asignación activa y la empresa que pidieron |
+| GET / POST / PUT | `/enlace/programas`, `/enlace/programas/:id` | Enlace + `catalogos:administrar`. Versión 2020 o 2024 (escalas de la propuesta técnica §9.5) |
+| GET / POST / PUT | `/enlace/asignaturas?programa=`, `/enlace/asignaturas/:id` | Ídem. No se crean en programas inactivos |
+| GET | `/enlace/asignaciones?estatus=` | Enlace + `asignaciones:gestionar`. Con nombres de alumno y mentores desde personal |
+| POST | `/enlace/asignaciones` | Ídem. Crea la asignación, sus materias, los formatos K, L, M, O y Ñ ×3 parciales; acepta la solicitud abierta a esa empresa |
+| PUT | `/enlace/asignaciones/:id/mentores` | Ídem. `{ id_personal_dual?, id_mentor_ue? }`, validados contra personal |
+| PUT | `/enlace/asignaciones/:id/estatus` | Ídem. `ACTIVA`, `FINALIZADA` o `CANCELADA`; recalcula el cupo libre |
+| GET | `/enlace/asignaciones/:id/bitacora` | Ídem. Historial de la asignación |
 | GET | `/enlace/empresas` | Enlace + `catalogos:administrar`. Unidades económicas con sus iniciativas |
 | POST / PUT | `/enlace/empresas`, `/enlace/empresas/:id` | Ídem. El PUT recalcula el cupo libre con las asignaciones activas |
 | POST | `/enlace/empresas/:id/iniciativas` | Ídem |
 | PUT / DELETE | `/enlace/iniciativas/:id` | Ídem. No se borra una iniciativa que ya tuvo asignaciones (409) |
+
+### Asignaciones
+
+- **Bloqueos**: alumno → empresa → iniciativa → asignación, siempre en ese orden, para que dos altas o cambios
+  simultáneos no pasen el cupo, no dejen dos asignaciones activas al mismo alumno ni se interbloqueen.
+- **Cupo libre**: se recalcula con las asignaciones activas en cada cambio (igual que el PUT de empresas), en lugar de
+  sumar y restar.
+- **Mentores**: se validan con `GET /internal/personal-dual/:id` antes de abrir la transacción: tipo correcto, cuenta
+  activa y, el de UE, de la misma empresa.
+- **Bitácora** (`bitacora_asignacion`, propuesta técnica §6.1 y §13): alta, cambio de mentor y cambio de estatus,
+  con el `id_cat_user` de quien lo hizo. Repetir un cambio sin efecto no agrega entradas.
+- Cambios respecto al boceto: además de "una por cuatrimestre", ahora no se permite una segunda asignación activa,
+  y una asignación CANCELADA ya no impide asignar de nuevo al alumno en ese cuatrimestre.
+- Requiere el catálogo `cat_formato` con las claves K, L, M, N (Ñ) y O. Si falta, el alta responde 500 con un
+  mensaje claro y no crea nada.
 
 ### Una solicitud abierta por alumno
 

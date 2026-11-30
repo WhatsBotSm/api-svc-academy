@@ -49,4 +49,12 @@ router.post('/enlace/empresas/:id/iniciativas', ...catalogos, controllers.enlace
 router.put('/enlace/iniciativas/:id', ...catalogos, controllers.enlace.actualizarIniciativa)
 router.delete('/enlace/iniciativas/:id', ...catalogos, controllers.enlace.eliminarIniciativa)
 
+// Enlace dual: programas educativos y asignaturas
+router.get('/enlace/programas', ...catalogos, controllers.catalogos.listarProgramas)
+router.post('/enlace/programas', ...catalogos, controllers.catalogos.crearPrograma)
+router.put('/enlace/programas/:id', ...catalogos, controllers.catalogos.actualizarPrograma)
+router.get('/enlace/asignaturas', ...catalogos, controllers.catalogos.listarAsignaturas)
+router.post('/enlace/asignaturas', ...catalogos, controllers.catalogos.crearAsignatura)
+router.put('/enlace/asignaturas/:id', ...catalogos, controllers.catalogos.actualizarAsignatura)
+
 export default router

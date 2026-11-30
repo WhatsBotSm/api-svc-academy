@@ -57,4 +57,12 @@ router.get('/enlace/asignaturas', ...catalogos, controllers.catalogos.listarAsig
 router.post('/enlace/asignaturas', ...catalogos, controllers.catalogos.crearAsignatura)
 router.put('/enlace/asignaturas/:id', ...catalogos, controllers.catalogos.actualizarAsignatura)
 
+// Enlace dual: asignaciones (con bitácora de cada cambio)
+const gestionAsignaciones = [...enlace, middlewares.requierePermiso('asignaciones:gestionar')]
+router.get('/enlace/asignaciones', ...gestionAsignaciones, controllers.enlace.listarAsignaciones)
+router.post('/enlace/asignaciones', ...gestionAsignaciones, controllers.enlace.crearAsignacion)
+router.put('/enlace/asignaciones/:id/mentores', ...gestionAsignaciones, controllers.enlace.cambiarMentores)
+router.put('/enlace/asignaciones/:id/estatus', ...gestionAsignaciones, controllers.enlace.cambiarEstatusAsignacion)
+router.get('/enlace/asignaciones/:id/bitacora', ...gestionAsignaciones, controllers.enlace.bitacoraAsignacion)
+
 export default router

@@ -1,10 +1,22 @@
 import { asyncH } from '../funciones/utilerias/asynch.js'
 import * as alumnos from '../servicios/alumnos.js'
+import * as asignaciones from '../servicios/asignaciones.js'
 import * as dashboards from '../servicios/dashboards.js'
 import * as empresas from '../servicios/empresas.js'
 import * as solicitudes from '../servicios/solicitudes.js'
 
 export const dashboard = asyncH(async (_req, res) => res.json(await dashboards.enlace()))
+
+// Asignaciones
+export const listarAsignaciones = asyncH(async (req, res) =>
+  res.json(await asignaciones.listarParaEnlace(req.user, req.query, res.locals.idTrackingReq)))
+export const crearAsignacion = asyncH(async (req, res) =>
+  res.status(201).json(await asignaciones.crearAsignacion(req.user, req.body, res.locals.idTrackingReq)))
+export const cambiarMentores = asyncH(async (req, res) =>
+  res.json(await asignaciones.cambiarMentores(req.user, req.params.id, req.body, res.locals.idTrackingReq)))
+export const cambiarEstatusAsignacion = asyncH(async (req, res) =>
+  res.json(await asignaciones.cambiarEstatus(req.user, req.params.id, req.body)))
+export const bitacoraAsignacion = asyncH(async (req, res) => res.json(await asignaciones.bitacora(req.params.id)))
 
 // Alumnos (perfil académico)
 export const listarAlumnos = asyncH(async (_req, res) => res.json(await alumnos.listarPerfiles()))

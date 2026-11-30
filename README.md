@@ -28,9 +28,15 @@ Las migraciones están en `db/migraciones/` y se aplican en orden, a mano, despu
 
 ```bash
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migraciones/001_bloque_a_defaults_y_contenido.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migraciones/002_asignatura_ambito_evaluacion.sql
 ```
 
 Cada archivo trae en su encabezado las consultas de comprobación que deben devolver 0 filas antes de aplicarlo.
+
+| Migración | Qué hace |
+|---|---|
+| 001 | Bloque A: `contenido` a jsonb, defaults de estatus y UNIQUE de formatos por asignación |
+| 002 | `asignatura.ambito_evaluacion` (`IE` / `UE`, Anexo C): quién evalúa cada asignatura. Las existentes quedan sin clasificar y el Enlace debe clasificarlas; mientras tanto el Mentor de UE no las califica |
 
 ## Estructura
 

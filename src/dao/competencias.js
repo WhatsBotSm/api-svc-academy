@@ -11,7 +11,7 @@ export const listar = (idPrograma, x = db) =>
 
 export const asignaturasDe = (ids, x = db) =>
   x.all(
-    `SELECT r.id_cat_competencia, a.id_asignatura, a.clave, a.nombre
+    `SELECT r.id_cat_competencia, a.id_asignatura, a.clave, a.nombre, a.ambito_evaluacion
        FROM rel_competencia_asignatura r JOIN asignatura a USING (id_asignatura)
       WHERE r.id_cat_competencia = ANY($1::int[]) ORDER BY a.clave`,
     [ids],

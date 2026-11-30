@@ -17,7 +17,7 @@ export async function listar(query = {}) {
   return comps.map((c) => ({
     ...c,
     asignaturas: rels.filter((r) => r.id_cat_competencia === c.id_cat_competencia)
-      .map(({ id_asignatura, clave, nombre }) => ({ id_asignatura, clave, nombre })),
+      .map(({ id_asignatura, clave, nombre, ambito_evaluacion }) => ({ id_asignatura, clave, nombre, ambito_evaluacion })),
     actividades_registradas: uso.find((u) => u.id_cat_competencia === c.id_cat_competencia)?.n ?? 0,
   }))
 }

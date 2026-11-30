@@ -10,17 +10,19 @@ export const listar = (idPrograma, x = db) =>
 // Origen: POST /enlace/asignaturas
 export const crear = (a, x = db) =>
   x.one(
-    `INSERT INTO asignatura (nombre, clave, descripcion, horas_totales, ubicacion, optativa, id_cat_programa_educativo)
-     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-    [a.nombre, a.clave, a.descripcion, a.horas_totales, a.ubicacion, a.optativa, a.id_cat_programa_educativo],
+    `INSERT INTO asignatura (nombre, clave, descripcion, horas_totales, ubicacion, optativa, ambito_evaluacion,
+                             id_cat_programa_educativo)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+    [a.nombre, a.clave, a.descripcion, a.horas_totales, a.ubicacion, a.optativa, a.ambito_evaluacion, a.id_cat_programa_educativo],
   )
 
-// Origen: PUT /enlace/asignaturas/:id (el programa no cambia)
+// Origen: PUT /enlace/asignaturas/:id (el programa no cambia). ambito_evaluacion: migración 002
 export const actualizar = (id, a, x = db) =>
   x.one(
-    `UPDATE asignatura SET nombre = $1, clave = $2, descripcion = $3, horas_totales = $4, ubicacion = $5, optativa = $6
-      WHERE id_asignatura = $7 RETURNING *`,
-    [a.nombre, a.clave, a.descripcion, a.horas_totales, a.ubicacion, a.optativa, id],
+    `UPDATE asignatura SET nombre = $1, clave = $2, descripcion = $3, horas_totales = $4, ubicacion = $5, optativa = $6,
+            ambito_evaluacion = $7
+      WHERE id_asignatura = $8 RETURNING *`,
+    [a.nombre, a.clave, a.descripcion, a.horas_totales, a.ubicacion, a.optativa, a.ambito_evaluacion, id],
   )
 
 // Cuántas de esas asignaturas pertenecen al programa (para validar las materias de una asignación)

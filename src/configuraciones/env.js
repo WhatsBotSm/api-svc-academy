@@ -27,5 +27,7 @@ export const env = {
   INTERNAL_TOKEN: process.env.INTERNAL_TOKEN,
   API_URL_PERSONAL: process.env.API_URL_PERSONAL.replace(/\/$/, ''),
   TIMEOUT_PERSONAL_MS: Number(process.env.TIMEOUT_PERSONAL_MS ?? 3000),
+  // Cuánto se recuerda que una cuenta está activa: es lo que tarda en surtir efecto una desactivación.
+  CACHE_CUENTA_MS: Number(process.env.CACHE_CUENTA_MS ?? 30000),
   CORS_ORIGIN: process.env.CORS_ORIGIN?.split(',') ?? true,
 }

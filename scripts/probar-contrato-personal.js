@@ -1,5 +1,5 @@
 // Prueba de contrato: lo que academy espera de /internal/* de api-svc-personal.
-// Requiere personal corriendo (API_URL_PERSONAL) con al menos un mentor dado de alta.
+// Requiere personal corriendo (API_URL_PERSONAL) con al menos un mentor y la cuenta PRUEBA_ID_CAT_USER (1).
 // Uso: npm run probar:contrato
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -61,6 +61,12 @@ const vacio = await personal.resolver({})
 check('resolver sin ids devuelve mapas vacíos', Object.keys(vacio.personas).length === 0 && Object.keys(vacio.personal_dual).length === 0)
 const muchos = await personal.resolver({ persona_ids: [...Array.from({ length: 450 }, (_, i) => 1_500_000_000 + i), lista[0].id_persona] })
 check('más de 200 ids se parten en lotes', lista[0].id_persona in muchos.personas)
+
+console.log('— estado de una cuenta')
+const ID_CUENTA = Number(process.env.PRUEBA_ID_CAT_USER ?? 1) // una cuenta que exista en personal
+const cuenta = await personal.estadoCuenta(ID_CUENTA)
+check('estadoCuenta devuelve { id_cat_user, activo, rol, permisos }', cuenta && tipos(cuenta, { id_cat_user: 'number', activo: 'boolean', rol: 'string' }) && Array.isArray(cuenta.permisos) && cuenta.id_cat_user === ID_CUENTA, JSON.stringify(cuenta))
+check('cuenta inexistente devuelve null', (await personal.estadoCuenta(2_000_000_000)) === null)
 
 console.log('— fallas')
 const correr = (envExtra) => execFileSync(process.execPath, [fileURLToPath(import.meta.url), '--falla'], { env: { ...process.env, DOTENV_CONFIG_PATH: '/dev/null', ...envExtra }, encoding: 'utf8' }).trim().split('\n').pop()

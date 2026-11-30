@@ -55,11 +55,13 @@ scripts/                Pruebas
 ## Sesión (`verificaToken`)
 
 - Verifica el JWT RS256 con la llave pública (`iss=api-svc-personal`, `aud=uttec-dual`).
+- Pregunta a personal (`GET /internal/cuentas/:id`) si la cuenta sigue activa: si no existe o está desactivada
+  responde 401. El **rol y los permisos** que valen son los vigentes en personal, no los del token.
+  La respuesta se guarda `CACHE_CUENTA_MS` (30 s): una desactivación tarda como máximo eso en surtir efecto.
+  Si personal no responde y no hay caché, 503 (nunca se acepta el token a ciegas).
 - `req.user` = `{ id_cat_user, id_persona, rol, permisos, id_personal_dual, id_empresa, id_alumno }`.
 - Si el rol es `ALUMNO`, busca su `id_alumno` por `id_persona`; es `null` si aún no tiene perfil académico.
   `requierePerfilAlumno` corta con 409 en ese caso. Si hubiera dos perfiles para la misma persona responde 409.
-- **Límite conocido:** academy no consulta `cat_user`, así que una cuenta desactivada en personal sigue entrando
-  aquí hasta que su token vence (como máximo `JWT_EXPIRES` de personal; el refresh ya se le niega).
 
 ## clientePersonal
 
@@ -68,6 +70,7 @@ scripts/                Pruebas
 | `resolver({ persona_ids, personal_dual_ids })` | `POST /internal/personas/resolver` | `{ personas: {id: persona}, personal_dual: {id: {..., persona}} }`; parte en lotes de 200 |
 | `obtenerPersonalDual(id)` | `GET /internal/personal-dual/:id` | resumen o `null` |
 | `listarPersonalDual({ tipo, id_empresa })` | `GET /internal/personal-dual` | resúmenes sin nombres |
+| `estadoCuenta(id_cat_user)` | `GET /internal/cuentas/:id` | `{ id_cat_user, activo, rol, permisos }` o `null`; con caché |
 
 Personal caído o lento → 503. Cualquier otra respuesta inesperada (p. ej. `INTERNAL_TOKEN` distinto) → 502.
 Reenvía `idTrackingReq`.
@@ -76,8 +79,10 @@ Reenvía `idTrackingReq`.
 
 ```bash
 npm run probar:contrato   # contra personal corriendo: forma de /internal/* y modos de falla
-PRUEBA_URL=http://localhost:4002/api PRUEBA_JWT_PRIVATE_KEY_PATH=../api-svc-personal/keys/jwt-private.pem npm run probar:http
+PRUEBA_JWT_PRIVATE_KEY_PATH=../api-svc-personal/keys/jwt-private.pem npm run probar:http
 ```
 
-`probar:http` firma tokens con la llave **privada de desarrollo** de personal y crea/borra alumnos de prueba
-(`id_persona` 900001–900003). No correrlo contra producción.
+`probar:http` levanta su propia instancia de academy (puerto `PRUEBA_PORT`, 4092) contra un personal **falso** para
+controlar qué cuentas están activas, firma tokens con la llave **privada de desarrollo** de personal y crea/borra
+alumnos de prueba (`id_persona` 900001–900003) en la BD del `.env`. No correrlo contra producción.
+`probar:contrato` usa la cuenta `PRUEBA_ID_CAT_USER` (1 por defecto), que debe existir en personal.

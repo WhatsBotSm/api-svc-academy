@@ -68,3 +68,17 @@ export function listarPersonalDual({ tipo, id_empresa } = {}, idTrackingReq) {
   if (id_empresa) q.set('id_empresa', String(id_empresa))
   return llamar('GET', `/internal/personal-dual${q.size ? `?${q}` : ''}`, { idTrackingReq })
 }
+
+// { id_cat_user, activo, rol, permisos } o null si la cuenta no existe. Se guarda CACHE_CUENTA_MS para no
+// llamar a personal en cada petición; una desactivación tarda como máximo ese tiempo en surtir efecto.
+const cacheCuentas = new Map()
+const MAX_CACHE = 5000
+
+export async function estadoCuenta(idCatUser, idTrackingReq) {
+  const hit = cacheCuentas.get(idCatUser)
+  if (hit && Date.now() - hit.t < env.CACHE_CUENTA_MS) return hit.v
+  const v = await llamar('GET', `/internal/cuentas/${encodeURIComponent(idCatUser)}`, { idTrackingReq })
+  if (cacheCuentas.size >= MAX_CACHE) cacheCuentas.clear()
+  cacheCuentas.set(idCatUser, { t: Date.now(), v })
+  return v
+}

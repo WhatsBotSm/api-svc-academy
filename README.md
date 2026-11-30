@@ -51,6 +51,26 @@ scripts/                Pruebas
 |---|---|---|
 | GET | `/health` | Público (fuera de `BASE_API`) |
 | GET | `/sesion` | JWT. Devuelve lo que academy entiende del token, incluido `id_alumno` |
+| GET | `/auth/programas` | Público. Programas educativos activos (formulario de registro) |
+| GET | `/alumno/perfil` | Alumno. Su perfil académico (404 si aún no lo crea) |
+| POST | `/alumno/perfil` | Alumno. Crea su perfil: `{ id_programa, cuatrimestre_actual }`; la matrícula sale de personal |
+| GET | `/enlace/alumnos` | Enlace + `personas:administrar`. Perfiles académicos con `id_persona`, programa y si está asignado |
+| POST | `/enlace/alumnos` | Enlace + `personas:administrar`. Crea el perfil de una cuenta de alumno: `{ id_persona, id_programa, cuatrimestre_actual }` |
+| GET | `/enlace/empresas` | Enlace + `catalogos:administrar`. Unidades económicas con sus iniciativas |
+| POST / PUT | `/enlace/empresas`, `/enlace/empresas/:id` | Ídem. El PUT recalcula el cupo libre con las asignaciones activas |
+| POST | `/enlace/empresas/:id/iniciativas` | Ídem |
+| PUT / DELETE | `/enlace/iniciativas/:id` | Ídem. No se borra una iniciativa que ya tuvo asignaciones (409) |
+
+### Alta de alumnos entre servicios
+
+La cuenta y los datos personales viven en personal; el perfil académico (programa, cuatrimestre, matrícula
+copiada de `persona.id_externo`) vive aquí. Por eso el alta es en dos pasos:
+
+1. Registro propio: `POST /auth/registro` (personal) y luego `POST /alumno/perfil` (academy) con el token recibido.
+2. Alta por el Enlace: `POST /enlace/usuarios` (personal, devuelve `id_persona`) y luego `POST /enlace/alumnos` (academy).
+
+Si el segundo paso falla, la cuenta queda sin perfil: el alumno ve 409 *Completa tu perfil académico* en las rutas
+que lo necesitan y puede crearlo desde el front.
 
 ## Sesión (`verificaToken`)
 
@@ -67,7 +87,7 @@ scripts/                Pruebas
 
 | Función | Llama a | Devuelve |
 |---|---|---|
-| `resolver({ persona_ids, personal_dual_ids })` | `POST /internal/personas/resolver` | `{ personas: {id: persona}, personal_dual: {id: {..., persona}} }`; parte en lotes de 200 |
+| `resolver({ persona_ids, personal_dual_ids })` | `POST /internal/personas/resolver` | `{ personas: {id: persona + rol}, personal_dual: {id: {..., persona}} }`; parte en lotes de 200 |
 | `obtenerPersonalDual(id)` | `GET /internal/personal-dual/:id` | resumen o `null` |
 | `listarPersonalDual({ tipo, id_empresa })` | `GET /internal/personal-dual` | resúmenes sin nombres |
 | `estadoCuenta(id_cat_user)` | `GET /internal/cuentas/:id` | `{ id_cat_user, activo, rol, permisos }` o `null`; con caché |

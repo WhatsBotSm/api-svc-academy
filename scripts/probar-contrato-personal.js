@@ -54,6 +54,7 @@ console.log('— resolver')
 const r = await personal.resolver({ persona_ids: [lista[0].id_persona, 2_000_000_000], personal_dual_ids: [lista[0].id_personal_dual] })
 const p = r.personas[lista[0].id_persona]
 check('personas es un mapa por id_persona', p && tipos(p, PERSONA), JSON.stringify(p))
+check('persona trae el rol de su cuenta (academy lo usa al crear perfiles de alumno)', p?.rol === lista[0].tipo, JSON.stringify(p))
 check('id inexistente no aparece', !(2_000_000_000 in r.personas))
 const pd = r.personal_dual[lista[0].id_personal_dual]
 check('personal_dual trae resumen + persona', pd && tipos(pd, RESUMEN) && tipos(pd.persona, PERSONA))

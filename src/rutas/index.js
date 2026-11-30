@@ -5,6 +5,7 @@ import controllers from '../controladores/index.js'
 const router = express.Router()
 
 const alumno = [middlewares.verificaToken, middlewares.requiereRol('ALUMNO')]
+const conPerfil = [middlewares.verificaToken, middlewares.requierePerfilAlumno] // rol ALUMNO y perfil académico creado
 const enlace = [middlewares.verificaToken, middlewares.requiereRol('ENLACE_DUAL')]
 const gestionPersonas = [...enlace, middlewares.requierePermiso('personas:administrar')]
 const catalogos = [...enlace, middlewares.requierePermiso('catalogos:administrar')]
@@ -21,9 +22,19 @@ router.get('/auth/programas', controllers.catalogos.programas)
 router.get('/alumno/perfil', ...alumno, controllers.alumno.obtenerPerfil)
 router.post('/alumno/perfil', ...alumno, controllers.alumno.crearPerfil)
 
+// Alumno: catálogo de unidades económicas y solicitudes de interés (estas necesitan el perfil)
+router.get('/alumno/catalogo', ...alumno, middlewares.requierePermiso('solicitudes:crear'), controllers.alumno.catalogo)
+router.get('/alumno/solicitudes', ...conPerfil, middlewares.requierePermiso('solicitudes:ver_propias'), controllers.alumno.listarSolicitudes)
+router.post('/alumno/solicitudes', ...conPerfil, middlewares.requierePermiso('solicitudes:crear'), controllers.alumno.crearSolicitud)
+router.delete('/alumno/solicitudes/:id', ...conPerfil, middlewares.requierePermiso('solicitudes:crear'), controllers.alumno.cancelarSolicitud)
+
 // Enlace dual: perfiles académicos de alumnos
 router.get('/enlace/alumnos', ...gestionPersonas, controllers.enlace.listarAlumnos)
 router.post('/enlace/alumnos', ...gestionPersonas, controllers.enlace.crearAlumno)
+
+// Enlace dual: solicitudes de interés
+router.get('/enlace/solicitudes', ...enlace, middlewares.requierePermiso('solicitudes:gestionar'), controllers.enlace.listarSolicitudes)
+router.put('/enlace/solicitudes/:id', ...enlace, middlewares.requierePermiso('solicitudes:gestionar'), controllers.enlace.cambiarEstatusSolicitud)
 
 // Enlace dual: unidades económicas e iniciativas
 router.get('/enlace/empresas', ...catalogos, controllers.enlace.listarEmpresas)

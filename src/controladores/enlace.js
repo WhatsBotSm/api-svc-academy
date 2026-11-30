@@ -1,11 +1,18 @@
 import { asyncH } from '../funciones/utilerias/asynch.js'
 import * as alumnos from '../servicios/alumnos.js'
 import * as empresas from '../servicios/empresas.js'
+import * as solicitudes from '../servicios/solicitudes.js'
 
 // Alumnos (perfil académico)
 export const listarAlumnos = asyncH(async (_req, res) => res.json(await alumnos.listarPerfiles()))
 export const crearAlumno = asyncH(async (req, res) =>
   res.status(201).json(await alumnos.crearPerfilDe(req.body, res.locals.idTrackingReq)))
+
+// Solicitudes de interés
+export const listarSolicitudes = asyncH(async (req, res) =>
+  res.json(await solicitudes.listarParaEnlace(req.query, res.locals.idTrackingReq)))
+export const cambiarEstatusSolicitud = asyncH(async (req, res) =>
+  res.json(await solicitudes.cambiarEstatus(req.params.id, req.body)))
 
 // Unidades económicas e iniciativas
 export const listarEmpresas = asyncH(async (_req, res) => res.json(await empresas.listarEmpresas()))

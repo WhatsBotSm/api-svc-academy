@@ -59,3 +59,26 @@ export const eliminarIniciativaSinUso = (id, x = db) =>
 
 export const existeIniciativa = (id, x = db) =>
   x.one(`SELECT id_iniciativa_empresa FROM iniciativa_empresa WHERE id_iniciativa_empresa = $1`, [id])
+
+// Origen: GET /alumno/catalogo. Solo empresas activas.
+export const listarActivas = (x = db) =>
+  x.all(
+    `SELECT id_empresa, razon_social, direccion, telefono, apoyos, horarios, monto, cupo_actual
+       FROM empresa WHERE activo ORDER BY razon_social`,
+  )
+
+// El cupo libre de cada iniciativa descuenta sus asignaciones activas.
+const INICIATIVAS_CON_CUPO = `
+  SELECT i.*, (COALESCE(i.cupo_por_iniciativa, 0) - (SELECT COUNT(*) FROM asignacion a
+           WHERE a.id_iniciativa_empresa = i.id_iniciativa_empresa AND a.estatus = 'ACTIVA'))::int AS cupo_disponible
+    FROM iniciativa_empresa i`
+
+export const listarIniciativasConCupo = (x = db) => x.all(`${INICIATIVAS_CON_CUPO} ORDER BY i.nombre_proyecto`)
+
+export const iniciativaConCupo = (id, x = db) => x.one(`${INICIATIVAS_CON_CUPO} WHERE i.id_iniciativa_empresa = $1`, [id])
+
+export const buscarActiva = (id, x = db) =>
+  x.one(`SELECT id_empresa, razon_social, cupo_actual FROM empresa WHERE id_empresa = $1 AND activo`, [id])
+
+export const contarConCupo = async (x = db) =>
+  (await x.one(`SELECT COUNT(*)::int AS n FROM empresa WHERE activo AND cupo_actual > 0`)).n

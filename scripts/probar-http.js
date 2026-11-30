@@ -14,6 +14,7 @@ import { db, pool } from '../src/configuraciones/baseDatos.js'
 // --- personal falso: /internal/cuentas/:id y /internal/personas/resolver
 const cuentas = new Map()
 const personas = new Map() // id_persona -> { rol, id_externo, ... } como lo devuelve resolver
+const personalDual = new Map() // id_personal_dual -> { persona }
 const llamadas = new Map()
 const responder = (res, status, cuerpo) =>
   res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(cuerpo ?? {}))
@@ -22,9 +23,10 @@ const falso = http.createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/api/internal/personas/resolver') {
     let cuerpo = ''
     for await (const trozo of req) cuerpo += trozo
-    const { persona_ids = [] } = JSON.parse(cuerpo || '{}')
+    const { persona_ids = [], personal_dual_ids = [] } = JSON.parse(cuerpo || '{}')
     const encontradas = Object.fromEntries(persona_ids.filter((id) => personas.has(id)).map((id) => [id, personas.get(id)]))
-    return responder(res, 200, { personas: encontradas, personal_dual: {} })
+    const pd = Object.fromEntries(personal_dual_ids.filter((id) => personalDual.has(id)).map((id) => [id, { id_personal_dual: id, ...personalDual.get(id) }]))
+    return responder(res, 200, { personas: encontradas, personal_dual: pd })
   }
   const m = /^\/api\/internal\/cuentas\/(\d+)$/.exec(req.url)
   if (!m) return res.writeHead(404).end()
@@ -41,7 +43,7 @@ const PUERTO = Number(process.env.PRUEBA_PORT ?? 4092)
 const BASE = `http://127.0.0.1:${PUERTO}/api`
 const CACHE_MS = 800
 const academy = spawn(process.execPath, [fileURLToPath(new URL('../app.js', import.meta.url))], {
-  env: { ...process.env, PORT: String(PUERTO), API_URL_PERSONAL: `http://127.0.0.1:${falso.address().port}/api`, CACHE_CUENTA_MS: String(CACHE_MS) },
+  env: { ...process.env, PORT: String(PUERTO), API_URL_PERSONAL: `http://127.0.0.1:${falso.address().port}/api`, CACHE_CUENTA_MS: String(CACHE_MS), NUM_REQ_MAX_API: '10000' }, // la suite hace más de 100 peticiones por minuto
   stdio: ['ignore', 'ignore', 'inherit'],
 })
 for (let i = 0; i < 50; i++) {
@@ -93,15 +95,18 @@ try {
   await alta('PRUEBA-0003', PERSONA_DUPLICADA)
 
   const activa = (rol, permisos) => ({ activo: true, rol, permisos })
-  cuentas.set(1, activa('ENLACE_DUAL', ['catalogos:administrar', 'personas:administrar']))
+  // Los permisos del rol ENLACE_DUAL que usan estas rutas (perfiles.js de personal)
+  cuentas.set(1, activa('ENLACE_DUAL', ['catalogos:administrar', 'personas:administrar', 'solicitudes:gestionar', 'asignaciones:gestionar', 'dashboard:ver']))
   cuentas.set(3, activa('ENLACE_DUAL', []))
   cuentas.set(2, activa('MENTOR_UE', ['evaluacion:calificar']))
-  for (const id of PERSONAS_PRUEBA) cuentas.set(id, activa('ALUMNO', ['formatos:ver_propios']))
+  for (const id of PERSONAS_PRUEBA) cuentas.set(id, activa('ALUMNO', ['formatos:ver_propios', 'solicitudes:crear', 'solicitudes:ver_propias']))
   personas.set(NUEVO, { rol: 'ALUMNO', id_externo: 'PRUEBA-0010' })
   personas.set(SIN_MATRICULA, { rol: 'ALUMNO', id_externo: null })
   personas.set(MATRICULA_OCUPADA, { rol: 'ALUMNO', id_externo: 'PRUEBA-0001' })
   personas.set(DE_ENLACE, { rol: 'ALUMNO', id_externo: 'PRUEBA-0020' })
   personas.set(MENTOR, { rol: 'MENTOR_UE', id_externo: null })
+  personas.get(NUEVO).nombre_completo = 'Alumno Nuevo Prueba'
+  personalDual.set(77, { tipo: 'MENTOR_UE', persona: { nombre_completo: 'Mentor UE Prueba', rol: 'MENTOR_UE' } })
 
   const alumno = (id_persona) => firmar({ id_persona, rol: 'ALUMNO', permisos: ['formatos:ver_propios'], id_personal_dual: null, id_empresa: null }, { subject: String(id_persona) })
   const enlace = firmar({ id_persona: 1, rol: 'ENLACE_DUAL', permisos: ['catalogos:administrar'], id_personal_dual: 1, id_empresa: null }, { subject: '1' })
@@ -235,6 +240,86 @@ try {
   const listada = r.json?.find((e) => e.id_empresa === emp.id_empresa)
   check('GET /enlace/empresas trae las iniciativas anidadas', r.status === 200 && listada?.iniciativas?.length === 1 && listada.iniciativas[0].nombre_proyecto === 'Proyecto usado', r.txt.slice(0, 200))
 
+  console.log('— catálogo y solicitudes del alumno')
+  const crearEmp = async (body) => {
+    const e = (await post('/enlace/empresas', enlace, body)).json
+    empresasCreadas.push(e.id_empresa)
+    return e
+  }
+  const emp2 = await crearEmp({ razon_social: 'Empresa dos (prueba)', cupo_total_alumno: 3 })
+  const emp3 = await crearEmp({ razon_social: 'Empresa sin cupo (prueba)', cupo_total_alumno: 0 })
+  const ini2 = (await post(`/enlace/empresas/${emp2.id_empresa}/iniciativas`, enlace, { nombre_proyecto: 'Iniciativa libre', cupo_por_iniciativa: 2 })).json
+  const iniLlena = (await post(`/enlace/empresas/${emp2.id_empresa}/iniciativas`, enlace, { nombre_proyecto: 'Iniciativa llena', cupo_por_iniciativa: 1 })).json
+  const alumnoDeEnlace = (await db.one('SELECT id_alumno FROM alumno WHERE id_persona = $1', [DE_ENLACE])).id_alumno
+  await db.query(`INSERT INTO asignacion (id_alumno, id_empresa, id_cat_programa_educativo, id_iniciativa_empresa, id_mentor_ue) VALUES ($1, $2, $3, $4, 77)`,
+    [alumnoDeEnlace, emp2.id_empresa, idPrograma, iniLlena.id_iniciativa_empresa])
+  const deEnlace = alumno(DE_ENLACE)
+
+  r = await get('/alumno/catalogo', nuevo)
+  const enCat = r.json?.find((e) => e.id_empresa === emp2.id_empresa)
+  check('GET /alumno/catalogo 200 con iniciativas y su cupo libre', r.status === 200 && enCat?.iniciativas?.find((i) => i.id_iniciativa_empresa === iniLlena.id_iniciativa_empresa)?.cupo_disponible === 0 &&
+    enCat.iniciativas.find((i) => i.id_iniciativa_empresa === ini2.id_iniciativa_empresa)?.cupo_disponible === 2, r.txt.slice(0, 200))
+  check('el catálogo no muestra empresas inactivas', !r.json?.some((e) => e.id_empresa === emp.id_empresa))
+  r = await get('/alumno/catalogo', mentorUe); check('mentor UE no ve el catálogo del alumno (403)', ...st(r, 403))
+  r = await get('/alumno/solicitudes', alumno(PERSONA_SIN_PERFIL)); check('solicitudes sin perfil académico → 409', ...st(r, 409))
+
+  r = await post('/alumno/solicitudes', nuevo, { id_empresa: 'x' }); check('id_empresa inválido → 400', ...st(r, 400))
+  r = await post('/alumno/solicitudes', nuevo, { id_empresa: emp.id_empresa }); check('empresa inactiva → 404', ...st(r, 404))
+  r = await post('/alumno/solicitudes', nuevo, { id_empresa: emp3.id_empresa }); check('empresa sin cupo → 409', ...st(r, 409))
+  r = await post('/alumno/solicitudes', nuevo, { id_empresa: emp3.id_empresa, id_iniciativa_empresa: ini2.id_iniciativa_empresa }); check('iniciativa de otra empresa → 400 o 409', [400, 409].includes(r.status), r.txt)
+  r = await post('/alumno/solicitudes', nuevo, { id_empresa: emp2.id_empresa, id_iniciativa_empresa: iniLlena.id_iniciativa_empresa }); check('iniciativa sin cupo → 409', ...st(r, 409))
+  r = await post('/alumno/solicitudes', nuevo, { id_empresa: emp2.id_empresa, id_iniciativa_empresa: ini2.id_iniciativa_empresa, notas: 'Me interesa' })
+  check('POST /alumno/solicitudes 201 PENDIENTE', r.status === 201 && r.json?.estatus === 'PENDIENTE' && r.json?.notas === 'Me interesa', r.txt)
+  const sol1 = r.json
+  r = await post('/alumno/solicitudes', nuevo, { id_empresa: emp2.id_empresa }); check('segunda solicitud abierta → 409', ...st(r, 409))
+  r = await post('/alumno/solicitudes', deEnlace, { id_empresa: emp2.id_empresa }); check('alumno con asignación activa → 409', r.status === 409 && /asignada/.test(r.json?.error ?? ''), r.txt)
+
+  r = await del(`/alumno/solicitudes/${sol1.id_solicitud}`, deEnlace); check('cancelar la solicitud de otro alumno → 404', ...st(r, 404))
+  r = await del(`/alumno/solicitudes/${sol1.id_solicitud}`, nuevo); check('cancelar la propia 200 CANCELADA', r.status === 200 && r.json?.estatus === 'CANCELADA', r.txt)
+  r = await del(`/alumno/solicitudes/${sol1.id_solicitud}`, nuevo); check('cancelarla otra vez → 404', ...st(r, 404))
+
+  const simultaneas = await Promise.all(Array.from({ length: 5 }, () => post('/alumno/solicitudes', nuevo, { id_empresa: emp2.id_empresa })))
+  check('5 solicitudes simultáneas: solo una se crea (sin índice único en el DDL)', simultaneas.filter((x) => x.status === 201).length === 1 && simultaneas.filter((x) => x.status === 409).length === 4,
+    `(${simultaneas.map((x) => x.status).join(',')})`)
+  const sol2 = simultaneas.find((x) => x.status === 201)?.json
+  r = await get('/alumno/solicitudes', nuevo)
+  check('GET /alumno/solicitudes con empresa y proyecto, la más reciente primero', r.status === 200 && r.json?.[0]?.id_solicitud === sol2?.id_solicitud && r.json?.[1]?.nombre_proyecto === 'Iniciativa libre' && r.json?.[1]?.empresa === 'Empresa dos (prueba)', r.txt.slice(0, 200))
+
+  console.log('— solicitudes del Enlace')
+  r = await get('/enlace/solicitudes', mentorUe); check('mentor UE → 403', ...st(r, 403))
+  r = await get('/enlace/solicitudes', enlaceSinPermiso); check('Enlace sin solicitudes:gestionar → 403', ...st(r, 403))
+  r = await get('/enlace/solicitudes?estatus=XYZ', enlace); check('estatus de filtro inválido → 400', ...st(r, 400))
+  r = await get('/enlace/solicitudes?estatus=PENDIENTE', enlace)
+  const vista = r.json?.find((x) => x.id_solicitud === sol2?.id_solicitud)
+  check('GET /enlace/solicitudes con nombre del alumno (personal), matrícula y programa', r.status === 200 && vista?.alumno?.nombre_completo === 'Alumno Nuevo Prueba' && vista?.matricula === 'PRUEBA-0010' && vista?.nombre_carrera === 'Programa de prueba', r.txt.slice(0, 200))
+  check('el filtro por estatus funciona y no se expone el rol interno', r.json?.every((x) => x.estatus === 'PENDIENTE') && vista && !('rol' in (vista.alumno ?? {})))
+  r = await put('/enlace/solicitudes/999999', enlace, { estatus: 'ACEPTADA' }); check('PUT solicitud inexistente → 404', ...st(r, 404))
+  r = await put(`/enlace/solicitudes/${sol2.id_solicitud}`, enlace, { estatus: 'ARCHIVADA' }); check('PUT estatus inválido → 400', ...st(r, 400))
+  r = await put(`/enlace/solicitudes/${sol2.id_solicitud}`, enlace, { estatus: 'EN_PROCESO' }); check('PUT EN_PROCESO 200', r.status === 200 && r.json?.estatus === 'EN_PROCESO' && r.json?.fecha_actualizacion, r.txt)
+  r = await put(`/enlace/solicitudes/${sol1.id_solicitud}`, enlace, { estatus: 'PENDIENTE' }); check('reabrir otra mientras hay una abierta → 409', ...st(r, 409))
+
+  console.log('— alumnos sin asignar')
+  r = await get('/enlace/alumnos-sin-asignar', enlace)
+  const sinAsig = r.json?.find((x) => x.id_persona === NUEVO)
+  check('GET /enlace/alumnos-sin-asignar 200 con nombre y la empresa que pidió', r.status === 200 && sinAsig?.alumno?.nombre_completo === 'Alumno Nuevo Prueba' && sinAsig?.empresa_solicitada === emp2.id_empresa, r.txt.slice(0, 200))
+  check('no incluye a quien ya tiene asignación activa', !r.json?.some((x) => x.id_persona === DE_ENLACE || x.id_persona === PERSONA_CON_PERFIL))
+  r = await get('/enlace/alumnos-sin-asignar', mentorUe); check('mentor UE → 403', ...st(r, 403))
+
+  console.log('— paneles')
+  r = await get('/alumno/dashboard', alumno(PERSONA_SIN_PERFIL)); check('panel del alumno sin perfil → 409', ...st(r, 409))
+  r = await get('/alumno/dashboard', deEnlace)
+  check('panel con asignación: empresa, proyecto y mentor UE desde personal', r.status === 200 && r.json?.asignacion?.empresa === 'Empresa dos (prueba)' && r.json?.asignacion?.proyecto === 'Iniciativa llena' &&
+    r.json?.asignacion?.mentor_ue?.nombre_completo === 'Mentor UE Prueba' && r.json?.asignacion?.mentor_academico === null && r.json?.materias === 0 && Array.isArray(r.json?.formatos), r.txt.slice(0, 300))
+  check('el mentor no expone el rol interno', r.json?.asignacion?.mentor_ue && !('rol' in r.json.asignacion.mentor_ue))
+  r = await get('/alumno/dashboard', nuevo)
+  check('panel sin asignación: asignacion null y su última solicitud', r.status === 200 && r.json?.asignacion === null && r.json?.solicitud?.id_solicitud === sol2.id_solicitud && r.json?.solicitud?.empresa === 'Empresa dos (prueba)', r.txt.slice(0, 200))
+  r = await get('/enlace/dashboard', enlaceSinPermiso); check('panel del Enlace sin dashboard:ver → 403', ...st(r, 403))
+  r = await get('/enlace/dashboard', enlace)
+  const abiertasBd = (await db.one(`SELECT COUNT(*)::int AS n FROM solicitud_interes WHERE estatus IN ('PENDIENTE','EN_PROCESO')`)).n
+  const claves = ['alumnos_sin_asignar', 'empresas_con_cupo', 'formatos_en_revision', 'solicitudes_abiertas', 'evaluaciones_total', 'evaluaciones_completadas']
+  check('GET /enlace/dashboard 200 con los seis indicadores enteros', r.status === 200 && claves.every((k) => Number.isInteger(r.json?.[k])), r.txt)
+  check('solicitudes_abiertas coincide con la BD', r.json?.solicitudes_abiertas === abiertasBd, `(${r.json?.solicitudes_abiertas} vs ${abiertasBd})`)
+
   await new Promise((res) => falso.close(res))
   cuentas.set(80, activa('ENLACE_DUAL', []))
   r = await get('/sesion', token(80)); check('personal caído y sin caché → 503 (no se acepta a ciegas)', ...st(r, 503))
@@ -245,6 +330,7 @@ try {
   falso.close()
   if (empresasCreadas.length) {
     await db.query('DELETE FROM asignacion WHERE id_empresa = ANY($1)', [empresasCreadas])
+    await db.query('DELETE FROM solicitud_interes WHERE id_empresa = ANY($1)', [empresasCreadas])
     await db.query('DELETE FROM iniciativa_empresa WHERE id_empresa = ANY($1)', [empresasCreadas])
     await db.query('DELETE FROM empresa WHERE id_empresa = ANY($1)', [empresasCreadas])
   }

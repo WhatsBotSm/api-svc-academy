@@ -56,10 +56,26 @@ scripts/                Pruebas
 | POST | `/alumno/perfil` | Alumno. Crea su perfil: `{ id_programa, cuatrimestre_actual }`; la matrícula sale de personal |
 | GET | `/enlace/alumnos` | Enlace + `personas:administrar`. Perfiles académicos con `id_persona`, programa y si está asignado |
 | POST | `/enlace/alumnos` | Enlace + `personas:administrar`. Crea el perfil de una cuenta de alumno: `{ id_persona, id_programa, cuatrimestre_actual }` |
+| GET | `/alumno/dashboard` | Alumno con perfil. Asignación activa (nombres de mentores desde personal), última solicitud, formatos y materias |
+| GET | `/alumno/catalogo` | Alumno + `solicitudes:crear`. Empresas activas con iniciativas y su cupo libre |
+| GET | `/alumno/solicitudes` | Alumno con perfil + `solicitudes:ver_propias` |
+| POST | `/alumno/solicitudes` | Alumno con perfil + `solicitudes:crear`. `{ id_empresa, id_iniciativa_empresa?, notas? }`; una abierta a la vez |
+| DELETE | `/alumno/solicitudes/:id` | Ídem. La cancela (no la borra) si es suya y sigue abierta |
+| GET | `/enlace/dashboard` | Enlace + `dashboard:ver`. Indicadores del panel |
+| GET | `/enlace/solicitudes?estatus=` | Enlace + `solicitudes:gestionar`. Con el nombre del alumno desde personal |
+| PUT | `/enlace/solicitudes/:id` | Ídem. `{ estatus }`; reabrir no puede dejar al alumno con dos abiertas (409) |
+| GET | `/enlace/alumnos-sin-asignar` | Enlace + `asignaciones:gestionar`. Alumnos activos sin asignación activa y la empresa que pidieron |
 | GET | `/enlace/empresas` | Enlace + `catalogos:administrar`. Unidades económicas con sus iniciativas |
 | POST / PUT | `/enlace/empresas`, `/enlace/empresas/:id` | Ídem. El PUT recalcula el cupo libre con las asignaciones activas |
 | POST | `/enlace/empresas/:id/iniciativas` | Ídem |
 | PUT / DELETE | `/enlace/iniciativas/:id` | Ídem. No se borra una iniciativa que ya tuvo asignaciones (409) |
+
+### Una solicitud abierta por alumno
+
+El boceto lo garantizaba con un índice único parcial que el DDL real **no tiene**. Como agregarlo es un cambio de
+esquema (bloque B, pendiente de aprobación), academy lo garantiza en código: crear o reabrir una solicitud bloquea
+primero la fila del alumno (`SELECT … FOR UPDATE`) dentro de la transacción. `probar-http` lo comprueba con 5
+solicitudes simultáneas.
 
 ### Alta de alumnos entre servicios
 

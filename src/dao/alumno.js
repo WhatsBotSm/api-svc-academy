@@ -34,3 +34,22 @@ export const crear = ({ matricula, cuatrimestre, id_programa, id_persona }, x = 
      VALUES ($1, $2, $2, $3, $4) RETURNING id_alumno`,
     [matricula, cuatrimestre, id_programa, id_persona],
   )
+
+const SIN_ASIGNACION_ACTIVA = `al.estatus = 'ACTIVO'
+  AND NOT EXISTS (SELECT 1 FROM asignacion a WHERE a.id_alumno = al.id_alumno AND a.estatus = 'ACTIVA')`
+
+// Origen: GET /enlace/alumnos-sin-asignar (alumnos activos sin asignación activa y la empresa que pidieron)
+export const listarSinAsignar = (x = db) =>
+  x.all(
+    `SELECT al.id_alumno, al.id_persona, al.matricula, al.cuatrimestre_actual, al.id_cat_programa_educativo,
+            prog.nombre_carrera, prog.version,
+            (SELECT s.id_empresa FROM solicitud_interes s
+              WHERE s.id_alumno = al.id_alumno AND s.estatus IN ('PENDIENTE', 'EN_PROCESO')
+              ORDER BY s.fecha_solicitud DESC LIMIT 1) AS empresa_solicitada
+       FROM alumno al JOIN cat_programa_educativo prog USING (id_cat_programa_educativo)
+      WHERE ${SIN_ASIGNACION_ACTIVA}
+      ORDER BY al.matricula`,
+  )
+
+export const contarSinAsignar = async (x = db) =>
+  (await x.one(`SELECT COUNT(*)::int AS n FROM alumno al WHERE ${SIN_ASIGNACION_ACTIVA}`)).n

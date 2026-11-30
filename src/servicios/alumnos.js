@@ -4,6 +4,7 @@ import * as programasDao from '../dao/programas.js'
 import { resolver } from '../funciones/personal/clientePersonal.js'
 import { HttpError } from '../funciones/utilerias/httpError.js'
 import { validarPerfilAlumno } from '../funciones/validaciones/alumnos.js'
+import { resolverNombres } from './personas.js'
 
 const MENSAJES_DUPLICADO = {
   alumno_matricula_key: 'Esa matrícula ya tiene un perfil académico',
@@ -54,3 +55,10 @@ export async function crearPerfilDe(body, idTrackingReq) {
 
 // GET /enlace/alumnos
 export const listarPerfiles = () => alumnoDao.listar()
+
+// GET /enlace/alumnos-sin-asignar (con el nombre del alumno desde personal)
+export async function listarSinAsignar(idTrackingReq) {
+  const filas = await alumnoDao.listarSinAsignar()
+  const nombres = await resolverNombres({ persona_ids: filas.map((f) => f.id_persona) }, idTrackingReq)
+  return filas.map((f) => ({ ...f, alumno: nombres.persona(f.id_persona) }))
+}

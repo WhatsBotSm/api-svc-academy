@@ -22,15 +22,20 @@ router.get('/auth/programas', controllers.catalogos.programas)
 router.get('/alumno/perfil', ...alumno, controllers.alumno.obtenerPerfil)
 router.post('/alumno/perfil', ...alumno, controllers.alumno.crearPerfil)
 
-// Alumno: catálogo de unidades económicas y solicitudes de interés (estas necesitan el perfil)
+// Alumno: panel, catálogo de unidades económicas y solicitudes de interés (estas necesitan el perfil)
+router.get('/alumno/dashboard', ...conPerfil, controllers.alumno.dashboard)
 router.get('/alumno/catalogo', ...alumno, middlewares.requierePermiso('solicitudes:crear'), controllers.alumno.catalogo)
 router.get('/alumno/solicitudes', ...conPerfil, middlewares.requierePermiso('solicitudes:ver_propias'), controllers.alumno.listarSolicitudes)
 router.post('/alumno/solicitudes', ...conPerfil, middlewares.requierePermiso('solicitudes:crear'), controllers.alumno.crearSolicitud)
 router.delete('/alumno/solicitudes/:id', ...conPerfil, middlewares.requierePermiso('solicitudes:crear'), controllers.alumno.cancelarSolicitud)
 
+// Enlace dual: panel
+router.get('/enlace/dashboard', ...enlace, middlewares.requierePermiso('dashboard:ver'), controllers.enlace.dashboard)
+
 // Enlace dual: perfiles académicos de alumnos
 router.get('/enlace/alumnos', ...gestionPersonas, controllers.enlace.listarAlumnos)
 router.post('/enlace/alumnos', ...gestionPersonas, controllers.enlace.crearAlumno)
+router.get('/enlace/alumnos-sin-asignar', ...enlace, middlewares.requierePermiso('asignaciones:gestionar'), controllers.enlace.alumnosSinAsignar)
 
 // Enlace dual: solicitudes de interés
 router.get('/enlace/solicitudes', ...enlace, middlewares.requierePermiso('solicitudes:gestionar'), controllers.enlace.listarSolicitudes)

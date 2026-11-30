@@ -67,6 +67,10 @@ scripts/                Pruebas
 | GET | `/enlace/alumnos-sin-asignar` | Enlace + `asignaciones:gestionar`. Alumnos activos sin asignación activa y la empresa que pidieron |
 | GET / POST / PUT | `/enlace/programas`, `/enlace/programas/:id` | Enlace + `catalogos:administrar`. Versión 2020 o 2024 (escalas de la propuesta técnica §9.5) |
 | GET / POST / PUT | `/enlace/asignaturas?programa=`, `/enlace/asignaturas/:id` | Ídem. No se crean en programas inactivos |
+| GET / POST | `/enlace/competencias?programa=`, `/enlace/competencias` | Enlace + `catalogos:administrar`. `{ descripcion_competencia, ids_asignaturas, no_competencia? }`; sin número, toma el siguiente |
+| PUT / DELETE | `/enlace/competencias/:id` | Ídem. No se quita una asignatura con actividades de alumnos ni se borra una competencia en uso (409) |
+| GET / POST | `/enlace/planeacion?asignatura=`, `/enlace/planeacion` | Ídem. Temas por asignatura y parcial (1 a 3); el orden se asigna al final del parcial |
+| PUT / DELETE | `/enlace/planeacion/:id` | Ídem |
 | GET | `/enlace/asignaciones?estatus=` | Enlace + `asignaciones:gestionar`. Con nombres de alumno y mentores desde personal |
 | POST | `/enlace/asignaciones` | Ídem. Crea la asignación, sus materias, los formatos K, L, M, O y Ñ ×3 parciales; acepta la solicitud abierta a esa empresa |
 | PUT | `/enlace/asignaciones/:id/mentores` | Ídem. `{ id_personal_dual?, id_mentor_ue? }`, validados contra personal |
@@ -76,6 +80,17 @@ scripts/                Pruebas
 | POST / PUT | `/enlace/empresas`, `/enlace/empresas/:id` | Ídem. El PUT recalcula el cupo libre con las asignaciones activas |
 | POST | `/enlace/empresas/:id/iniciativas` | Ídem |
 | PUT / DELETE | `/enlace/iniciativas/:id` | Ídem. No se borra una iniciativa que ya tuvo asignaciones (409) |
+
+### Competencias y planeación
+
+- **Catálogo único** (propuesta técnica §9.4): solo el Enlace lo administra. Una competencia puede abarcar varias
+  asignaturas: el Anexo C de la propuesta tiene competencias con muchas, y la §9.2 califica por asignatura. El boceto
+  limitaba a 2.
+- Para no cambiar evaluaciones en curso, no se quita una asignatura de una competencia si ya hay actividades de
+  alumnos con esa combinación, ni se borra una competencia en uso.
+- `no_competencia` es texto en el DDL real: el siguiente número se calcula con el mayor valor numérico (así "10" va
+  después de "9") con el programa bloqueado, y la lista se ordena igual.
+- El `orden` de los temas se asigna con la asignatura bloqueada, para que altas simultáneas no lo repitan.
 
 ### Asignaciones
 

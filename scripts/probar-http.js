@@ -435,6 +435,64 @@ try {
   check('panel del alumno: asignación con 7 formatos, 2 materias y 3 evaluaciones pendientes', r.status === 200 && r.json?.asignacion?.id_asignacion === asigNuevo.id_asignacion &&
     r.json?.formatos?.length === 7 && r.json?.materias === 2 && r.json?.evaluaciones_pendientes === 3, r.txt.slice(0, 300))
 
+  console.log('— competencias')
+  const mat3 = (await post('/enlace/asignaturas', enlace, { nombre: 'Materia tres', clave: 'PR-03', ubicacion: '7', id_cat_programa_educativo: idPrograma })).json
+  const comp = (body) => post('/enlace/competencias', enlace, { id_cat_programa_educativo: idPrograma, descripcion_competencia: 'Competencia de prueba', ...body })
+  r = await get('/enlace/competencias', mentorUe); check('mentor UE no administra competencias (403)', ...st(r, 403))
+  r = await comp({ ids_asignaturas: [] }); check('sin asignaturas → 400', ...st(r, 400))
+  r = await comp({ descripcion_competencia: ' ', ids_asignaturas: [mat1.id_asignatura] }); check('sin descripción → 400', ...st(r, 400))
+  r = await comp({ ids_asignaturas: [mat1.id_asignatura, matAjena] }); check('asignatura de otro programa → 400', ...st(r, 400))
+  r = await comp({ id_cat_programa_educativo: progNuevo.id_cat_programa_educativo, ids_asignaturas: [mat1.id_asignatura] }); check('programa inactivo → 400', ...st(r, 400))
+  r = await comp({ ids_asignaturas: [mat1.id_asignatura, mat2.id_asignatura, mat3.id_asignatura] })
+  check('POST 201 con 3 asignaturas (el Anexo C tiene competencias con muchas) y número 1', r.status === 201 && r.json?.no_competencia === '1', r.txt)
+  const c1 = r.json
+  r = await comp({ no_competencia: 9, ids_asignaturas: [mat2.id_asignatura] }); check('número explícito se guarda como texto', r.json?.no_competencia === '9', r.txt)
+  const c9 = r.json
+  r = await comp({ ids_asignaturas: [mat2.id_asignatura] }); check('el siguiente número después de "9" es "10" (no_competencia es texto)', r.json?.no_competencia === '10', r.txt)
+  const simult = await Promise.all([1, 2, 3].map(() => comp({ ids_asignaturas: [mat3.id_asignatura] })))
+  const nums = simult.map((x) => x.json?.no_competencia).sort()
+  check('3 altas simultáneas toman números distintos (11, 12, 13)', simult.every((x) => x.status === 201) && nums.join() === '11,12,13', nums.join())
+  r = await get(`/enlace/competencias?programa=${idPrograma}`, enlace)
+  check('GET ordena por número (1, 9, 10, 11…) con asignaturas y actividades_registradas', r.status === 200 &&
+    r.json?.slice(0, 3).map((c) => c.no_competencia).join() === '1,9,10' && r.json[0].asignaturas.length === 3 && r.json[0].actividades_registradas === 0, r.txt.slice(0, 300))
+  r = await get('/enlace/competencias?programa=abc', enlace); check('programa inválido en el filtro → 400', ...st(r, 400))
+
+  await db.query(`INSERT INTO actividades (descripcion_actividad, id_cat_competencia, id_asignacion, parcial, id_asignatura) VALUES ('Actividad de prueba', $1, $2, 1, $3)`,
+    [c1.id_cat_competencia, asigNuevo.id_asignacion, mat1.id_asignatura])
+  r = await get(`/enlace/competencias?programa=${idPrograma}`, enlace)
+  check('actividades_registradas cuenta las actividades de alumnos', r.json?.find((c) => c.id_cat_competencia === c1.id_cat_competencia)?.actividades_registradas === 1)
+  r = await put(`/enlace/competencias/${c1.id_cat_competencia}`, enlace, { descripcion_competencia: 'X', ids_asignaturas: [mat2.id_asignatura] })
+  check('quitar una asignatura con actividades de alumnos → 409 (§9.4)', ...st(r, 409))
+  r = await put(`/enlace/competencias/${c1.id_cat_competencia}`, enlace, { descripcion_competencia: 'Competencia editada', ids_asignaturas: [mat1.id_asignatura, mat2.id_asignatura] })
+  check('PUT 200: se puede quitar una asignatura sin actividades y conservar el número', r.status === 200 && r.json?.descripcion_competencia === 'Competencia editada' && r.json?.no_competencia === '1', r.txt)
+  r = await put(`/enlace/competencias/${c1.id_cat_competencia}`, enlace, { id_cat_programa_educativo: idProgramaInactivo, descripcion_competencia: 'Y', ids_asignaturas: [mat1.id_asignatura, matAjena] })
+  check('PUT valida contra el programa guardado, no el que manda el cliente (400)', ...st(r, 400))
+  r = await put('/enlace/competencias/999999', enlace, { descripcion_competencia: 'Y', ids_asignaturas: [mat1.id_asignatura] }); check('PUT competencia inexistente → 404', ...st(r, 404))
+  r = await del(`/enlace/competencias/${c1.id_cat_competencia}`, enlace); check('borrar competencia con actividades → 409', ...st(r, 409))
+  r = await del(`/enlace/competencias/${c9.id_cat_competencia}`, enlace); check('borrar competencia sin uso 200 (también sus asignaturas)', r.status === 200 &&
+    !(await db.one('SELECT 1 FROM rel_competencia_asignatura WHERE id_cat_competencia = $1', [c9.id_cat_competencia])), r.txt)
+  r = await del(`/enlace/competencias/${c9.id_cat_competencia}`, enlace); check('borrarla otra vez → 404', ...st(r, 404))
+
+  console.log('— planeación')
+  const tema = (body) => post('/enlace/planeacion', enlace, { id_asignatura: mat1.id_asignatura, parcial: 1, titulo: 'Tema', ...body })
+  r = await tema({ parcial: 4 }); check('parcial 4 → 400', ...st(r, 400))
+  r = await tema({ titulo: '' }); check('sin título → 400', ...st(r, 400))
+  r = await tema({ id_asignatura: 999999 }); check('asignatura inexistente → 404', ...st(r, 404))
+  const t1 = (await tema({ titulo: 'Introducción', resultado_esperado: 'Conoce el tema' })).json
+  const t2 = (await tema({ titulo: 'Práctica' })).json
+  const t3 = (await tema({ parcial: 2, titulo: 'Parcial dos' })).json
+  check('el orden se asigna por parcial (1, 2 y 1)', t1?.orden === 1 && t2?.orden === 2 && t3?.orden === 1, JSON.stringify([t1?.orden, t2?.orden, t3?.orden]))
+  const temasSim = await Promise.all([1, 2, 3, 4].map((i) => tema({ parcial: 3, titulo: `Simultáneo ${i}` })))
+  check('4 altas simultáneas en un parcial no repiten orden', temasSim.map((x) => x.json?.orden).sort().join() === '1,2,3,4', temasSim.map((x) => x.status + ':' + x.json?.orden).join())
+  r = await put(`/enlace/planeacion/${t2.id_planeacion_tema}`, enlace, { titulo: 'Práctica guiada', descripcion: 'Con ejercicios' })
+  check('PUT tema 200 (no cambia parcial ni orden)', r.status === 200 && r.json?.titulo === 'Práctica guiada' && r.json?.orden === 2 && r.json?.parcial === 1, r.txt)
+  r = await put('/enlace/planeacion/999999', enlace, { titulo: 'X' }); check('PUT tema inexistente → 404', ...st(r, 404))
+  r = await get(`/enlace/planeacion?asignatura=${mat1.id_asignatura}`, enlace)
+  check('GET ?asignatura= ordenado por parcial y orden', r.status === 200 && r.json?.map((x) => `${x.parcial}.${x.orden}`).join() === '1.1,1.2,2.1,3.1,3.2,3.3,3.4', r.txt.slice(0, 200))
+  r = await del(`/enlace/planeacion/${t1.id_planeacion_tema}`, enlace); check('DELETE tema 200', ...st(r, 200))
+  r = await del(`/enlace/planeacion/${t1.id_planeacion_tema}`, enlace); check('borrarlo otra vez → 404', ...st(r, 404))
+  r = await get('/enlace/planeacion', mentorUe); check('mentor UE no administra la planeación (403)', ...st(r, 403))
+
   await new Promise((res) => falso.close(res))
   cuentas.set(80, activa('ENLACE_DUAL', []))
   r = await get('/sesion', token(80)); check('personal caído y sin caché → 503 (no se acepta a ciegas)', ...st(r, 503))
@@ -445,7 +503,7 @@ try {
   falso.close()
   if (empresasCreadas.length) {
     const asigs = `SELECT id_asignacion FROM asignacion WHERE id_empresa = ANY($1)`
-    for (const tabla of ['bitacora_asignacion', 'rel_formato_asignacion', 'rel_asignacion_asignatura']) {
+    for (const tabla of ['actividades', 'bitacora_asignacion', 'rel_formato_asignacion', 'rel_asignacion_asignatura']) {
       await db.query(`DELETE FROM ${tabla} WHERE id_asignacion IN (${asigs})`, [empresasCreadas])
     }
     await db.query('DELETE FROM asignacion WHERE id_empresa = ANY($1)', [empresasCreadas])
@@ -455,6 +513,10 @@ try {
   }
   await db.query('DELETE FROM alumno WHERE id_persona = ANY($1)', [PERSONAS_PRUEBA])
   const programas = [idPrograma, idProgramaInactivo, ...programasCreados].filter(Boolean)
+  const asigsDe = 'SELECT id_asignatura FROM asignatura WHERE id_cat_programa_educativo = ANY($1)'
+  await db.query(`DELETE FROM planeacion_tema WHERE id_asignatura IN (${asigsDe})`, [programas])
+  await db.query(`DELETE FROM rel_competencia_asignatura WHERE id_asignatura IN (${asigsDe})`, [programas])
+  await db.query('DELETE FROM cat_competencia WHERE id_cat_programa_educativo = ANY($1)', [programas])
   await db.query('DELETE FROM asignatura WHERE id_cat_programa_educativo = ANY($1)', [programas])
   await db.query('DELETE FROM cat_programa_educativo WHERE id_cat_programa_educativo = ANY($1)', [programas])
   if (formatosInsertados.length) await db.query('DELETE FROM cat_formato WHERE id_formatos = ANY($1)', [formatosInsertados])

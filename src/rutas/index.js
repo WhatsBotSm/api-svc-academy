@@ -57,6 +57,16 @@ router.get('/enlace/asignaturas', ...catalogos, controllers.catalogos.listarAsig
 router.post('/enlace/asignaturas', ...catalogos, controllers.catalogos.crearAsignatura)
 router.put('/enlace/asignaturas/:id', ...catalogos, controllers.catalogos.actualizarAsignatura)
 
+// Enlace dual: catálogo central de competencias y planeación por asignatura y parcial
+router.get('/enlace/competencias', ...catalogos, controllers.catalogos.listarCompetencias)
+router.post('/enlace/competencias', ...catalogos, controllers.catalogos.crearCompetencia)
+router.put('/enlace/competencias/:id', ...catalogos, controllers.catalogos.actualizarCompetencia)
+router.delete('/enlace/competencias/:id', ...catalogos, controllers.catalogos.eliminarCompetencia)
+router.get('/enlace/planeacion', ...catalogos, controllers.catalogos.listarTemas)
+router.post('/enlace/planeacion', ...catalogos, controllers.catalogos.crearTema)
+router.put('/enlace/planeacion/:id', ...catalogos, controllers.catalogos.actualizarTema)
+router.delete('/enlace/planeacion/:id', ...catalogos, controllers.catalogos.eliminarTema)
+
 // Enlace dual: asignaciones (con bitácora de cada cambio)
 const gestionAsignaciones = [...enlace, middlewares.requierePermiso('asignaciones:gestionar')]
 router.get('/enlace/asignaciones', ...gestionAsignaciones, controllers.enlace.listarAsignaciones)

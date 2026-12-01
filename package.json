@@ -8,7 +8,9 @@
     "devmode": "node --watch app.js",
     "start": "node app.js",
     "probar:contrato": "node scripts/probar-contrato-personal.js",
-    "probar:http": "node scripts/probar-http.js"
+    "probar:http": "node scripts/probar-http.js",
+    "seed:1": "node scripts/seed-1-catalogos.js",
+    "seed:3": "node scripts/seed-3-demo.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

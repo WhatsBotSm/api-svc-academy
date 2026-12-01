@@ -1,0 +1,730 @@
+{
+  "fuente": "Propuesta de Solución Técnica UTTEC-DUAL, Anexo C (págs. 30-43): catálogos de competencias por programa educativo.",
+  "advertencias": [
+    "Transcrito del PDF de la propuesta; validar con Control Escolar antes de producción (propuesta §16 y §18: catálogos vigentes).",
+    "Las claves de asignatura (p. ej. IDGS-01) son provisionales: el Anexo C no las incluye. Reemplazarlas por las oficiales.",
+    "División y duración de los programas no vienen en el Anexo C: se dejan por confirmar.",
+    "La actividad de cada asignatura del Anexo C se guarda en asignatura.descripcion.",
+    "Las filas de Estadía (ámbito mixto IE/UE) no se cargan; están en \"pendientes\" de cada programa."
+  ],
+  "programas": [
+    {
+      "clave": "IDGS",
+      "nombre_carrera": "Ingeniería en Desarrollo y Gestión de Software",
+      "version": "2020",
+      "competencias": [
+        {
+          "no": "1",
+          "descripcion": "Plantear y solucionar problemas con base en los principios y teorías de matemáticas, a través del método científico para sustentar la toma de decisiones en los ámbitos científico y tecnológico.",
+          "asignaturas": [
+            {
+              "nombre": "Cálculo Integral",
+              "ambito_evaluacion": "IE",
+              "actividad": "Resolver problemas de ingeniería a través de las herramientas y métodos de cálculo multivariable y vectorial para contribuir a su solución.",
+              "clave": "IDGS-01"
+            },
+            {
+              "nombre": "Matemáticas para la Ingeniería I",
+              "ambito_evaluacion": "IE",
+              "actividad": "Resolver ecuaciones diferenciales a través de métodos analíticos, transformadas de Laplace y métodos numéricos para contribuir a la solución de problemas en ingeniería.",
+              "clave": "IDGS-02"
+            }
+          ]
+        },
+        {
+          "no": "2",
+          "descripcion": "Construir soluciones de software y sistemas inteligentes mediante la gestión de proyectos, integración de metodologías, modelos y herramientas de desarrollo bajo la normatividad aplicable para la optimización de proyectos de investigación, innovación, desarrollo tecnológico y de emprendimiento.",
+          "asignaturas": [
+            {
+              "nombre": "Metodología para el desarrollo de proyectos",
+              "ambito_evaluacion": "UE",
+              "actividad": "Gestionar proyectos de TI mediante metodologías de desarrollo para optimizar los recursos.",
+              "clave": "IDGS-03"
+            },
+            {
+              "nombre": "Arquitecturas de software",
+              "ambito_evaluacion": "UE",
+              "actividad": "Establecer arquitecturas de software con base en el análisis de requerimientos para satisfacer los atributos de calidad del software y servir como guía en el desarrollo.",
+              "clave": "IDGS-04"
+            },
+            {
+              "nombre": "Experiencia de usuario",
+              "ambito_evaluacion": "UE",
+              "actividad": "Diseñar prototipos e interfaces mediante el uso de metodologías de diseño y evaluación centrados en el usuario para mejorar la usabilidad y accesibilidad de las aplicaciones.",
+              "clave": "IDGS-05"
+            },
+            {
+              "nombre": "Seguridad Informática",
+              "ambito_evaluacion": "IE",
+              "actividad": "Implementar mecanismos de seguridad con base en las normas, estándares y leyes aplicables para proteger la integridad y confidencialidad de la información.",
+              "clave": "IDGS-06"
+            },
+            {
+              "nombre": "Administración de bases de datos",
+              "ambito_evaluacion": "IE",
+              "actividad": "Administrar bases de datos relacionales y no relacionales mediante herramientas de gestión y estándares de calidad de los datos para garantizar la integridad de la información.",
+              "clave": "IDGS-07"
+            },
+            {
+              "nombre": "Desarrollo web profesional",
+              "ambito_evaluacion": "UE",
+              "actividad": "Desarrollar sitios WEB profesionales mediante la integración de mecanismos de seguridad, usabilidad y elementos dinámicos para optimizar los procesos y recursos de las organizaciones.",
+              "clave": "IDGS-08"
+            },
+            {
+              "nombre": "Seguridad en el desarrollo de aplicaciones",
+              "ambito_evaluacion": "UE",
+              "actividad": "Integrar mecanismos de seguridad en el desarrollo de aplicaciones de software mediante el uso de técnicas, herramientas y pruebas para proteger los datos de los usuarios y las organizaciones.",
+              "clave": "IDGS-09"
+            },
+            {
+              "nombre": "Administración de proyectos de TI",
+              "ambito_evaluacion": "UE",
+              "actividad": "Implementar metodologías de administración a través de herramientas de comunicación y administración de proyectos para la gestión y desarrollo de proyectos de TI.",
+              "clave": "IDGS-10"
+            },
+            {
+              "nombre": "Extracción de conocimientos en bases de datos",
+              "ambito_evaluacion": "IE",
+              "actividad": "Implementar modelos de análisis de datos a través de la aplicación de metodologías, técnicas y herramientas de análisis, procesamiento y visualización de datos para contribuir en el proceso de toma de decisiones en las organizaciones.",
+              "clave": "IDGS-11"
+            },
+            {
+              "nombre": "Desarrollo web integral",
+              "ambito_evaluacion": "UE",
+              "actividad": "Optimizar el proceso, desarrollo y liberación de componentes de software mediante la integración de metodologías, modelos, herramientas y servicios para la implementación de aplicaciones WEB empresariales seguras.",
+              "clave": "IDGS-12"
+            },
+            {
+              "nombre": "Desarrollo para dispositivos inteligentes",
+              "ambito_evaluacion": "IE",
+              "actividad": "Implementar aplicaciones de wearables y pantallas mediante el uso de herramientas de desarrollo para la gestión y el intercambio de información entre dispositivos inteligentes.",
+              "clave": "IDGS-13"
+            },
+            {
+              "nombre": "Gestión del proceso de desarrollo de software",
+              "ambito_evaluacion": "UE",
+              "actividad": "Gestionar el proceso de desarrollo de software mediante herramientas de automatización para el despliegue continuo de aplicaciones confiables que se adapten a las necesidades cambiantes de las organizaciones.",
+              "clave": "IDGS-14"
+            },
+            {
+              "nombre": "Aplicaciones web progresivas",
+              "ambito_evaluacion": "UE",
+              "actividad": "Desarrollar aplicaciones web progresivas mediante la integración de herramientas y APIs para aprovechar eficientemente los recursos de los dispositivos en diversas plataformas.",
+              "clave": "IDGS-15"
+            },
+            {
+              "nombre": "Integradora",
+              "ambito_evaluacion": "UE",
+              "actividad": "Desarrollar proyectos de emprendimiento de TI mediante la elaboración de modelos de negocio y la implementación de la metodología Lean Startup para satisfacer las necesidades de un segmento de clientes.",
+              "clave": "IDGS-16"
+            },
+            {
+              "nombre": "Desarrollo móvil integral",
+              "ambito_evaluacion": "UE",
+              "actividad": "Desarrollar aplicaciones móviles seguras con servicios en la nube mediante la integración de metodologías, modelos y herramientas para su liberación y distribución.",
+              "nota": "En el Anexo C aparece como \"Desarrollo web integral\" (repetida); por la actividad (aplicaciones móviles) se registra como \"Desarrollo móvil integral\". Confirmar el nombre oficial.",
+              "clave": "IDGS-17"
+            },
+            {
+              "nombre": "Creación de videojuegos",
+              "ambito_evaluacion": "IE",
+              "actividad": "Desarrollar aplicaciones de videojuegos mediante el proceso de planeación, programación orientada a objetos, proceso de despliegue y la normativa aplicable para el público de video jugadores.",
+              "clave": "IDGS-18"
+            }
+          ]
+        },
+        {
+          "no": "3",
+          "descripcion": "Comunicar sentimientos, pensamientos, conocimientos, experiencias, ideas, reflexiones, opiniones, en los ámbitos públicos, personal, educacional y ocupacional, productiva y receptivamente en el idioma inglés de acuerdo al nivel B1, usuario independiente, del Marco de Referencia Europeo para contribuir en el desempeño de sus funciones en su entorno laboral, social y personal",
+          "asignaturas": [
+            {
+              "nombre": "Inglés VI",
+              "ambito_evaluacion": "IE",
+              "actividad": "Confirmar la información recibida a través de la descripción de procesos y de los acontecimientos que han estado ocurriendo para integrarse a su entorno profesional.",
+              "clave": "IDGS-19"
+            },
+            {
+              "nombre": "Inglés VII",
+              "ambito_evaluacion": "IE",
+              "actividad": "Intercambiar información de forma diplomática sobre actividades que planea llevar a cabo en un tiempo determinado en el futuro, así como de hábitos y actividades que concluyeron en el pasado para desarrollarse dentro de su entorno laboral.",
+              "clave": "IDGS-20"
+            },
+            {
+              "nombre": "Inglés VIII",
+              "ambito_evaluacion": "IE",
+              "actividad": "Intercambiar información a través de la redacción e interpretación de descripciones de lugares, personas, ideas y procesos, así como de correspondencias formales e informales para fortalecer su desempeño en su entorno laboral.",
+              "clave": "IDGS-21"
+            },
+            {
+              "nombre": "Inglés IX",
+              "ambito_evaluacion": "IE",
+              "actividad": "Intercambiar información a través del reporte de mensajes previamente recibidos y de la expresión de opiniones y juicios de valor para coadyuvar a su desarrollo en el ámbito profesional.",
+              "clave": "IDGS-22"
+            }
+          ]
+        },
+        {
+          "no": "4",
+          "descripcion": "Desarrollar y dirigir organizaciones a través del ejercicio ético del liderazgo, con enfoque sistémico para contribuir al logro de objetivos estratégicos.",
+          "asignaturas": [
+            {
+              "nombre": "Administración del tiempo",
+              "ambito_evaluacion": "IE",
+              "actividad": "Construir un estilo de liderazgo para dirigir organizaciones con eficacia.",
+              "clave": "IDGS-23"
+            },
+            {
+              "nombre": "Planeación y Organización del trabajo",
+              "ambito_evaluacion": "UE",
+              "actividad": "Administrar los procesos al interior de la unidad operativa a través de técnicas de planeación, organización y control para el logro de los objetivos organizacionales.",
+              "clave": "IDGS-24"
+            },
+            {
+              "nombre": "Dirección de equipos de alto rendimiento",
+              "ambito_evaluacion": "UE",
+              "actividad": "Determinar las características, grado de madurez y efectividad de los grupos de trabajo a través de un diagnóstico, para capitalizar sus fortalezas y generar sinergias.",
+              "clave": "IDGS-25"
+            },
+            {
+              "nombre": "Negociación empresarial",
+              "ambito_evaluacion": "UE",
+              "actividad": "Formular estrategias de negociar a través de identificar el contexto, los actores y el tipo de negociación, explorando los diferentes estilos de comunicación para adaptar el que más convenga al objetivo inicial.",
+              "clave": "IDGS-26"
+            }
+          ]
+        }
+      ],
+      "pendientes": [
+        {
+          "tipo": "Estadía",
+          "competencia": "5",
+          "ambito_en_el_anexo": "Unidad Económica / Institución Educativa",
+          "detalle": "Construir soluciones de software y sistemas inteligentes mediante la gestión de proyectos, integración de metodologías, modelos y herramientas de desarrollo bajo la normatividad aplicable para la optimización de proyectos de investigación, innovación, desarrollo tecnológico y de emprendimiento.",
+          "motivo": "La Estadía tiene ámbito mixto IE/UE; decidir cómo se modela antes de cargarla."
+        }
+      ]
+    },
+    {
+      "clave": "IRIC",
+      "nombre_carrera": "Ingeniería en Redes Inteligentes y Ciberseguridad",
+      "version": "2020",
+      "competencias": [
+        {
+          "no": "1",
+          "descripcion": "Plantear y solucionar problemas con base en los principios y teorías de matemáticas, a través del método científico para sustentar la toma de decisiones en los ámbitos científico y tecnológico.",
+          "asignaturas": [
+            {
+              "nombre": "Cálculo Integral",
+              "ambito_evaluacion": "IE",
+              "actividad": "Resolver problemas de cálculo integral a través de las herramientas y métodos de integración, sucesiones y series para contribuir a la solución de situaciones de ingeniería.",
+              "clave": "IRIC-01"
+            },
+            {
+              "nombre": "Matemáticas para la ingeniería",
+              "ambito_evaluacion": "IE",
+              "actividad": "Resolver problemas de ingeniería a través de las herramientas y métodos de cálculo multivariable y vectorial para contribuir a su solución.",
+              "clave": "IRIC-02"
+            }
+          ]
+        },
+        {
+          "no": "2",
+          "descripcion": "Diseñar y optimizar soluciones de redes digitales, a través de la administración y dirección de proyectos tecnológicos, alineados a normas y estándares vigentes, para contribuir a la continuidad del negocio.",
+          "asignaturas": [
+            {
+              "nombre": "Administración avanzada de infraestructura virtualizada",
+              "ambito_evaluacion": "UE",
+              "actividad": "Implementar soluciones de infraestructura virtualizada en plataformas de nube pública, privada e hibrida, mediante la aplicación de técnicas e integración y configuración de herramientas de software libre y software propietario, para ofrecer alta disponibilidad en servicios de red de la organización. contribuyendo a la continuidad del negocio.",
+              "clave": "IRIC-03"
+            },
+            {
+              "nombre": "Tecnologías para manejo masivo de datos",
+              "ambito_evaluacion": "UE",
+              "actividad": "Integrar soluciones de Big Data a través de técnicas de análisis de datos y arquitecturas de almacenamiento para la gestión de redes inteligentes.",
+              "clave": "IRIC-04"
+            },
+            {
+              "nombre": "Infraestructura de centros de datos",
+              "ambito_evaluacion": "UE",
+              "actividad": "Integrar los componentes de la infraestructura física y lógica de un centro de datos basado en normas y estándares vigentes para su implementación en el entorno empresarial.",
+              "clave": "IRIC-05"
+            },
+            {
+              "nombre": "Gestión de la seguridad informática",
+              "ambito_evaluacion": "UE",
+              "actividad": "Identificara las vulnerabilidades de los sistemas de información para establecer los medios apropiados de seguridad, que contribuyan a la continuidad de negocio.",
+              "clave": "IRIC-06"
+            },
+            {
+              "nombre": "Cómputo en la nube",
+              "ambito_evaluacion": "UE",
+              "actividad": "Integrar soluciones de entornos en la nube y la neblina mediante planes de seguridad y herramientas de monitoreo para la programabilidad de los diferentes entornos empresariales.",
+              "clave": "IRIC-07"
+            },
+            {
+              "nombre": "Dirección de proyectos I",
+              "ambito_evaluacion": "UE",
+              "actividad": "Desarrollar la planeación de proyectos de Tecnologías de la Información a través de la aplicación de técnicas y metodologías para establecer las bases ejecutivas de la dirección de proyectos.",
+              "clave": "IRIC-08"
+            },
+            {
+              "nombre": "Hacking ético",
+              "ambito_evaluacion": "IE",
+              "actividad": "Identificar las vulnerabilidades existentes, métodos y técnicas de aprovechamiento, a fin de establecer procedimientos de mitigación para salvaguardar los activos de la organización.",
+              "clave": "IRIC-09"
+            },
+            {
+              "nombre": "Automatización de infraestructura digital I",
+              "ambito_evaluacion": "UE",
+              "actividad": "Realizar la integración de APIs mediante scripts para la gestión de información en entornos de desarrollo colaborativo.",
+              "clave": "IRIC-10"
+            },
+            {
+              "nombre": "Dirección de proyectos II",
+              "ambito_evaluacion": "UE",
+              "actividad": "Dirigir proyectos de Tecnologías de la Información a través de la ejecución, seguimiento, control y cierre de las actividades establecidas en el plan de desarrollo del proyecto.",
+              "clave": "IRIC-11"
+            },
+            {
+              "nombre": "Sistemas de calidad para TI",
+              "ambito_evaluacion": "UE",
+              "actividad": "Identificar las normas y estándares de la auditoría informática aplicables a los sistemas informáticos para salvaguardar la integridad de la organización.",
+              "clave": "IRIC-12"
+            },
+            {
+              "nombre": "Inteligencia de negocios",
+              "ambito_evaluacion": "IE",
+              "actividad": "Influenciar la toma de decisiones en las organizaciones a través del desarrollo de modelos de inteligencia de negocios.",
+              "clave": "IRIC-13"
+            },
+            {
+              "nombre": "Informática forense",
+              "ambito_evaluacion": "IE",
+              "actividad": "Evaluar metodologías y herramientas de informática forense apegado a normas y estándares nacionales e internacionales para contribuir en la continuidad del negocio en las organizaciones.",
+              "clave": "IRIC-14"
+            },
+            {
+              "nombre": "Automatización de infraestructura digital II",
+              "ambito_evaluacion": "UE",
+              "actividad": "Realizar la administración de infraestructura de red programable mediante herramientas de automatización en entornos de desarrollo de software y modelos de datos para integrar servicios de manera segura.",
+              "clave": "IRIC-15"
+            },
+            {
+              "nombre": "Administración de redes empresariales",
+              "ambito_evaluacion": "UE",
+              "actividad": "Implementar los servicios, procesos y políticas de las redes en las organizaciones para mejorar la disponibilidad, la seguridad y el rendimiento a través de los protocolos de ruteo interno y externo, automatizando los procesos de administración de los dispositivos intermedios.",
+              "clave": "IRIC-16"
+            },
+            {
+              "nombre": "Integradora I",
+              "ambito_evaluacion": "UE",
+              "actividad": "Integrar un portafolio de evidencias que le permitan establecer un plan maestro de ciberseguridad para atender las necesidades de una organización.",
+              "clave": "IRIC-17"
+            }
+          ]
+        },
+        {
+          "no": "3",
+          "descripcion": "Comunicar sentimientos, pensamientos, conocimientos, experiencias, ideas, reflexiones, opiniones, en los ámbitos público, personal, educacional y ocupacional, productiva y receptivamente en el idioma inglés de acuerdo al nivel B1, usuario independiente, del Marco de Referencia Europeo para contribuir en el desempeño de sus funciones en su entorno laboral, social y personal.",
+          "asignaturas": [
+            {
+              "nombre": "Inglés VI",
+              "ambito_evaluacion": "IE",
+              "actividad": "Confirmar la información recibida a través de la descripción de procesos y de los acontecimientos que han estado ocurriendo para integrarse a su entorno profesional.",
+              "clave": "IRIC-18"
+            },
+            {
+              "nombre": "Inglés VII",
+              "ambito_evaluacion": "IE",
+              "actividad": "Intercambiar información de forma diplomática sobre actividades que planea llevar a cabo en un tiempo determinado en el futuro, así como de hábitos y actividades que concluyeron en el pasado para desarrollarse dentro de su entorno laboral.",
+              "clave": "IRIC-19"
+            },
+            {
+              "nombre": "Inglés VIII",
+              "ambito_evaluacion": "IE",
+              "actividad": "Intercambiar información a través de la redacción e interpretación de descripciones de lugares, personas, ideas y procesos, así como de correspondencias formales e informales para fortalecer su desempeño en su entorno laboral.",
+              "nota": "En el Anexo C aparece \"Inglés VII\" dos veces; por la secuencia (VI, VII, VIII, IX) y la actividad se registra como Inglés VIII.",
+              "clave": "IRIC-20"
+            },
+            {
+              "nombre": "Inglés IX",
+              "ambito_evaluacion": "IE",
+              "actividad": "Intercambiar información a través del reporte de mensajes previamente recibidos y de la expresión de opiniones y juicios de valor para coadyuvar a su desarrollo en el ámbito profesional.",
+              "clave": "IRIC-21"
+            }
+          ]
+        },
+        {
+          "no": "4",
+          "descripcion": "Desarrollar y dirigir organizaciones a través del ejercicio ético del liderazgo, con enfoque sistémico para contribuir al logro de objetivos estratégicos.",
+          "asignaturas": [
+            {
+              "nombre": "Administración del tiempo",
+              "ambito_evaluacion": "UE",
+              "actividad": "Construir un estilo de liderazgo para dirigir organizaciones con eficacia.",
+              "clave": "IRIC-22"
+            },
+            {
+              "nombre": "Planeación y organización del trabajo",
+              "ambito_evaluacion": "UE",
+              "actividad": "Administrar los procesos al interior de la unidad operativa a través de técnicas de planeación, organización y control para el logro de los objetivos organizacionales.",
+              "clave": "IRIC-23"
+            },
+            {
+              "nombre": "Dirección de equipos de alto rendimiento",
+              "ambito_evaluacion": "IE",
+              "actividad": "Determinar las características, grado de madurez y efectividad de los grupos de trabajo a través de un diagnóstico, para capitalizar sus fortalezas y generar sinergias.",
+              "clave": "IRIC-24"
+            },
+            {
+              "nombre": "Negociación empresarial",
+              "ambito_evaluacion": "IE",
+              "actividad": "Formular estrategias de negociar a través de identificar el contexto, los actores y el tipo de negociación, explorando los diferentes estilos de comunicación para adaptar el que más convenga al objetivo inicial.",
+              "clave": "IRIC-25"
+            }
+          ]
+        }
+      ],
+      "pendientes": [
+        {
+          "tipo": "Estadía",
+          "competencia": "5",
+          "ambito_en_el_anexo": "Unidad Económica / Institución Educativa",
+          "detalle": "Diseñar y optimizar soluciones de redes digitales, a través de la administración y dirección de proyectos tecnológicos, alineados a normas y estándares vigentes, para contribuir a la continuidad del negocio.",
+          "motivo": "La Estadía tiene ámbito mixto IE/UE; decidir cómo se modela antes de cargarla."
+        }
+      ]
+    },
+    {
+      "clave": "ITIID-D",
+      "nombre_carrera": "Licenciatura en Ingeniería en Tecnologías de la Información e Innovación Digital (Desarrollo)",
+      "version": "2024",
+      "competencias": [
+        {
+          "no": "1",
+          "descripcion": "Comunicar sentimientos, pensamientos, conocimientos, experiencias, ideas, reflexiones, opiniones, en los ámbitos públicos, personal, educacional y ocupacional, productiva y receptivamente en el idioma inglés de acuerdo al nivel B1, usuario independiente, del Marco de Referencia Europeo para contribuir en el desempeño de sus funciones en su entorno laboral, social y personal.",
+          "revisar": true,
+          "nota": "En el Anexo C esta tabla no muestra el número ni la descripción de la competencia 1; se toma la de la versión Redes, que tiene las mismas asignaturas de Inglés.",
+          "asignaturas": [
+            {
+              "nombre": "Inglés VI",
+              "ambito_evaluacion": "IE",
+              "actividad": "Comunicará información personal, familiar y cotidiana en términos simples y directos, con expresiones de uso frecuente para describir su entorno y expresar sus necesidades inmediatas.",
+              "clave": "ITIID-D-01"
+            },
+            {
+              "nombre": "Inglés VII",
+              "ambito_evaluacion": "IE",
+              "actividad": "Expresará opiniones, deducciones, posturas, acuerdos, desacuerdos e información proporcionada por terceros a través de informes, reportes tanto verbales como escritos para solicitar apoyos y transmitir indicaciones.",
+              "clave": "ITIID-D-02"
+            },
+            {
+              "nombre": "Inglés VIII",
+              "ambito_evaluacion": "IE",
+              "actividad": "Comunicará mensajes escritos y orales haciendo uso de la voz pasiva y los conectores discursivos. De igual forma, comunicará mensajes usando el presente perfecto continuo para enfatizar acciones de larga duración o repetitivas durante un periodo de tiempo y de acciones en pasado cuyos resultados afectan el presente; así como la distinción con los usos del presente perfecto. Comunicará ideas haciendo uso de phrasal verbs, uso correcto de los artículos y realizará redacciones informativas de su entorno personal, social y profesional inmediato.",
+              "clave": "ITIID-D-03"
+            }
+          ]
+        },
+        {
+          "no": "2",
+          "descripcion": "Actuar y dirigir su vida, con base en valores, principios éticos, habilidades socioemocionales , herramientas de pensamiento crítico, creativo e innovador, estrategias de asertividad, estilos de liderazgo, toma de decisiones y habilidades gerenciales, para lograr su autorrealización, contribuir al desarrollo de su entorno profesional y social fortaleciendo la convivencia armónica plena.",
+          "revisar": true,
+          "nota": "Límite entre las competencias 2 y 3 en un salto de página del Anexo C: confirmar con Control Escolar a qué competencia pertenece.",
+          "asignaturas": [
+            {
+              "nombre": "Habilidades Gerenciales",
+              "ambito_evaluacion": "UE",
+              "actividad": "Desarrollará la habilidad para identificar, analizar y resolver problemas de manera efectiva y estratégica para liderar eficazmente, enfrentar desafíos, tomar decisiones informadas y contribuir al éxito de la organización con responsabilidad social.",
+              "clave": "ITIID-D-04"
+            },
+            {
+              "nombre": "Formulación de Proyectos de Tecnología",
+              "ambito_evaluacion": "UE",
+              "actividad": "Propondrá proyectos de Tecnologías de la Información mediante el diseño de objetivos, determinación de factibilidad y buenas prácticas utilizando metodologías para la planificación de proyectos, con el objetivo de solucionar problemas que impliquen investigación, desarrollo e innovación.",
+              "clave": "ITIID-D-05"
+            },
+            {
+              "nombre": "Fundamentos de Inteligencia Artificial",
+              "ambito_evaluacion": "IE",
+              "actividad": "Comprenderá, diseñará y ejecutará los fundamentos teóricos y prácticos de la Inteligencia Artificial, a través del uso de metodologías de análisis, diseño y plataformas de aplicaciones de Inteligencia Artificial con el fin de proponer soluciones a problemas en diversos sectores.",
+              "clave": "ITIID-D-06"
+            },
+            {
+              "nombre": "Ética y Legislación en Tecnologías de la Información",
+              "ambito_evaluacion": "UE",
+              "actividad": "Sintetizará una comprensión integral de los marcos éticos y legales que rigen el uso de las Tecnologías de la Información y la Comunicación (TIC) a través de analizar dilemas éticos complejos evaluando el impacto de las TIC en la sociedad e interpretar marcos legales y regulatorios relevantes para la toma de decisiones éticas.",
+              "clave": "ITIID-D-07"
+            }
+          ]
+        },
+        {
+          "no": "3",
+          "descripcion": "Desarrollar soluciones innovadoras de integración de tecnologías de la información mediante metodologías y herramientas de seguridad informática, internet de las cosas, sistemas inteligentes y administración de proyectos; con base en las normas y estándares aplicables para atender las áreas de oportunidad, resolver las necesidades y optimizar los procesos y recursos de diversos sectores.",
+          "revisar": true,
+          "nota": "Límite entre las competencias 2 y 3 en un salto de página del Anexo C: confirmar con Control Escolar a qué competencia pertenece.",
+          "asignaturas": [
+            {
+              "nombre": "Bases de Datos en la Nube",
+              "ambito_evaluacion": "UE",
+              "actividad": "Gestionará la información a partir de la creación de bases de datos en la nube para el control de información e integración con aplicaciones.",
+              "clave": "ITIID-D-08"
+            },
+            {
+              "nombre": "Seguridad Informática",
+              "ambito_evaluacion": "IE",
+              "actividad": "Desarrollará un plan maestro de seguridad de sistemas mediante metodologías y herramientas de seguridad para asegurar la integridad, confidencialidad y disponibilidad de la información en entornos organizacionales.",
+              "clave": "ITIID-D-09"
+            },
+            {
+              "nombre": "Electrónica Digital",
+              "ambito_evaluacion": "IE",
+              "actividad": "Construirá circuitos lógicos a través de simuladores electrónicos, circuitos integrados y microcontroladores, para comprender los principios básicos de los sistemas computacionales.",
+              "clave": "ITIID-D-10"
+            },
+            {
+              "nombre": "Gestión de Proyectos de Tecnología",
+              "ambito_evaluacion": "UE",
+              "actividad": "Empleará metodologías de gestión de proyectos para la dirección y desarrollo de proyectos de Tecnologías de la Información.",
+              "clave": "ITIID-D-11"
+            },
+            {
+              "nombre": "Programación para Inteligencia Artificial",
+              "ambito_evaluacion": "IE",
+              "actividad": "Comprenderá, diseñará e implementará algoritmos de Inteligencia Artificial a través del uso de lenguajes de programación con el fin de proponer soluciones a problemas en diversos sectores.",
+              "clave": "ITIID-D-12"
+            },
+            {
+              "nombre": "Administración de Servidores",
+              "ambito_evaluacion": "UE",
+              "actividad": "Implementará servicios en la red mediante la instalación de infraestructura física y virtual, incluyendo administración de usuarios, almacenamiento, impresión, bases de datos, correo electrónico, servicios WEB, VPN y plataformas de servicios en la nube para soportar las funciones del negocio.",
+              "clave": "ITIID-D-13"
+            },
+            {
+              "nombre": "Programación Móvil Avanzada",
+              "ambito_evaluacion": "UE",
+              "actividad": "Programará aplicaciones móviles utilizando técnicas avanzadas de desarrollo, programación concurrente, gestión de recursos y rendimiento para resolver las necesidades de dominios especializados.",
+              "clave": "ITIID-D-14"
+            },
+            {
+              "nombre": "Informática Forense",
+              "ambito_evaluacion": "UE",
+              "actividad": "Analizará la infraestructura de tecnologías de la información ante eventos de seguridad ocurridos e implementará las acciones previstas para minimizar el impacto en la continuidad del negocio y evitar dichos eventos de seguridad en el futuro.",
+              "clave": "ITIID-D-15"
+            },
+            {
+              "nombre": "Internet de las Cosas",
+              "ambito_evaluacion": "IE",
+              "actividad": "Desarrollará sistemas de IoT mediante la integración de software y hardware para el monitoreo, control, análisis de datos y gestión de sistemas embebidos.",
+              "clave": "ITIID-D-16"
+            },
+            {
+              "nombre": "Evaluación de Proyectos de Tecnología",
+              "ambito_evaluacion": "UE",
+              "actividad": "Evaluará el desarrollo de un proyecto de tecnologías de la información, mediante el análisis y seguimiento de la gestión de los recursos invertidos a lo largo de las fases del proyecto, validará los objetivos cumplidos, el éxito alcanzado, tomando en cuenta las áreas de mejora en la ejecución del mismo.",
+              "clave": "ITIID-D-17"
+            },
+            {
+              "nombre": "Ciencia de Datos",
+              "ambito_evaluacion": "IE",
+              "actividad": "Comprenderá, diseñará, implementará e interpretará algoritmos de Inteligencia Artificial para Ciencia de Datos con el fin de obtener perspectivas, conocimientos e ideas para resolver problemas de diversos sectores.",
+              "clave": "ITIID-D-18"
+            },
+            {
+              "nombre": "Tecnologías Disruptivas",
+              "ambito_evaluacion": "UE",
+              "actividad": "Integrará proyectos con tecnologías disruptivas a través del análisis de casos de estudio que midan el impacto en el modelo de negocio identificando tendencias y oportunidades, aplicando metodologías de desarrollo para fomentar la innovación y competitividad en diversos contextos profesionales asegurando una adopción responsable y ética.",
+              "clave": "ITIID-D-19"
+            },
+            {
+              "nombre": "Frameworks para el Desarrollo Multiplataforma",
+              "ambito_evaluacion": "UE",
+              "actividad": "Desarrollará aplicaciones multiplataforma mediante el uso de frameworks, plataformas, entornos, herramientas de implementación y la gestión de componentes de software y hardware para la integración de aplicaciones con servicios en la nube y dispositivos inteligentes.",
+              "clave": "ITIID-D-20"
+            },
+            {
+              "nombre": "Proyecto Integrador III",
+              "ambito_evaluacion": "UE",
+              "actividad": "Desarrollará la capacidad de atender desafíos de innovación y de tecnología, a través de la aplicación de conocimientos, enfrentando situaciones complejas, para desarrollar autonomía y crear o proponer productos o servicios innovadores dentro de un marco ético y legal. El estudiante demostrará sus conocimientos tecnológicos e innovación para resolver necesidades de la realidad en su entorno o en el sector productivo. Reforzará habilidades de presentación y comunicación para transmitir resultados innovadores y liderar equipos efectivamente.",
+              "clave": "ITIID-D-21"
+            }
+          ]
+        }
+      ],
+      "pendientes": [
+        {
+          "tipo": "Estadía",
+          "competencia": "4",
+          "ambito_en_el_anexo": "(sin número ni asignatura en esta tabla)",
+          "detalle": "Desarrollar soluciones tecnológicas a través de lenguajes de programación estructurada, programación orientada a objetos y de consulta, herramientas de desarrollo asistido de software, usabilidad y pruebas, fundamentos de redes de área local, sistemas operativos, medidas de seguridad informática para contribuir a la eficiencia y productividad en diferentes contextos con un enfoque de impulso al desarrollo social, ambiental y de economía socialmente responsable. / Desarrollar soluciones tecnológicas multiplataforma de software web y móvil utilizando programación orientada a objetos, frameworks, bases de datos, estándares de calidad y diseño para resolver problemas del sector productivo, con un enfoque de inclusión, compromiso con la responsabilidad social, equidad social y de género, excelencia, vanguardia, innovación social e interculturalidad.",
+          "motivo": "Filas de la Estadía sin asignatura ni ámbito; en la versión Redes aparecen como competencia 4 \"Estadía\" con ámbito mixto."
+        }
+      ]
+    },
+    {
+      "clave": "ITIID-R",
+      "nombre_carrera": "Licenciatura en Ingeniería en Tecnologías de la Información e Innovación Digital (Redes)",
+      "version": "2024",
+      "competencias": [
+        {
+          "no": "1",
+          "descripcion": "Comunicar sentimientos, pensamientos, conocimientos, experiencias, ideas, reflexiones, opiniones, en los ámbitos públicos, personal, educacional y ocupacional, productiva y receptivamente en el idioma inglés de acuerdo al nivel B1, usuario independiente, del Marco de Referencia Europeo para contribuir en el desempeño de sus funciones en su entorno laboral, social y personal.",
+          "asignaturas": [
+            {
+              "nombre": "Inglés VI",
+              "ambito_evaluacion": "IE",
+              "actividad": "Comunicará información personal, familiar y cotidiana en términos simples y directos, con expresiones de uso frecuente para describir su entorno y expresar sus necesidades inmediatas.",
+              "clave": "ITIID-R-01"
+            },
+            {
+              "nombre": "Inglés VII",
+              "ambito_evaluacion": "IE",
+              "actividad": "Expresará opiniones, deducciones, posturas, acuerdos, desacuerdos e información proporcionada por terceros a través de informes, reportes tanto verbales como escritos para solicitar apoyos y transmitir indicaciones.",
+              "clave": "ITIID-R-02"
+            },
+            {
+              "nombre": "Inglés VIII",
+              "ambito_evaluacion": "IE",
+              "actividad": "Comunicará mensajes escritos y orales haciendo uso de la voz pasiva y los conectores discursivos. De igual forma, comunicará mensajes usando el presente perfecto continuo para enfatizar acciones de larga duración o repetitivas durante un periodo de tiempo y de acciones en pasado cuyos resultados afectan el presente; así como la distinción con los usos del presente perfecto. Comunicará ideas haciendo uso de phrasal verbs, uso correcto de los artículos y realizará redacciones informativas de su entorno personal, social y profesional inmediato.",
+              "clave": "ITIID-R-03"
+            }
+          ]
+        },
+        {
+          "no": "2",
+          "descripcion": "Actuar y dirigir su vida, con base en valores, principios éticos, habilidades socioemocionales, herramientas de pensamiento crítico, creativo e innovador, estrategias de asertividad, estilos de liderazgo, toma de decisiones y habilidades gerenciales, para lograr su autorrealización, contribuir al desarrollo de su entorno profesional y social fortaleciendo la convivencia armónica plena.",
+          "revisar": true,
+          "nota": "Límite entre las competencias 2 y 3 en un salto de página del Anexo C: confirmar con Control Escolar a qué competencia pertenece.",
+          "asignaturas": [
+            {
+              "nombre": "Habilidades Gerenciales",
+              "ambito_evaluacion": "UE",
+              "actividad": "Desarrollará la habilidad para identificar, analizar y resolver problemas de manera efectiva y estratégica para liderar eficazmente, enfrentar desafíos, tomar decisiones informadas y contribuir al éxito de la organización con responsabilidad social.",
+              "clave": "ITIID-R-04"
+            },
+            {
+              "nombre": "Formulación de Proyectos de Tecnología",
+              "ambito_evaluacion": "UE",
+              "actividad": "Propondrá proyectos de Tecnologías de la Información mediante el diseño de objetivos, determinación de factibilidad y buenas prácticas utilizando metodologías para la planificación de proyectos, con el objetivo de solucionar problemas que impliquen investigación, desarrollo e innovación.",
+              "clave": "ITIID-R-05"
+            },
+            {
+              "nombre": "Fundamentos de Inteligencia Artificial",
+              "ambito_evaluacion": "IE",
+              "actividad": "Comprenderá, diseñará y ejecutará los fundamentos teóricos y prácticos de la Inteligencia Artificial, a través del uso de metodologías de análisis, diseño y plataformas de aplicaciones de Inteligencia Artificial con el fin de proponer soluciones a problemas en diversos sectores.",
+              "clave": "ITIID-R-06"
+            },
+            {
+              "nombre": "Ética y Legislación en Tecnologías de la Información",
+              "ambito_evaluacion": "UE",
+              "actividad": "Sintetiza una comprensión integral de los marcos éticos y legales que rigen el uso de las Tecnologías de la Información y la Comunicación (TIC) a través de analizar dilemas éticos complejos evaluando el impacto de las TIC en la sociedad e interpretar marcos legales y regulatorios relevantes para la toma de decisiones éticas.",
+              "clave": "ITIID-R-07"
+            },
+            {
+              "nombre": "Infraestructura de Aplicaciones Web",
+              "ambito_evaluacion": "UE",
+              "actividad": "Adquirirá conocimientos, destrezas y habilidades para desarrollar proyectos web de acuerdo a metodologías vigentes de desarrollo de software, consumo de servicios, scripts, frameworks y MVC para la comunicación y acceso a la información remota.",
+              "clave": "ITIID-R-08"
+            },
+            {
+              "nombre": "Seguridad Informática",
+              "ambito_evaluacion": "IE",
+              "actividad": "Desarrollará un plan maestro de seguridad de sistemas mediante metodologías y herramientas de seguridad para asegurar la integridad, confidencialidad y disponibilidad de la información en entornos organizacionales.",
+              "clave": "ITIID-R-09"
+            },
+            {
+              "nombre": "Electrónica Digital",
+              "ambito_evaluacion": "IE",
+              "actividad": "Construirá circuitos lógicos a través de simuladores electrónicos, circuitos integrados y microcontroladores, para comprender los principios básicos de los sistemas computacionales.",
+              "clave": "ITIID-R-10"
+            }
+          ]
+        },
+        {
+          "no": "3",
+          "descripcion": "Desarrollar soluciones innovadoras de integración de tecnologías de la información mediante metodologías y, herramientas de seguridad informática, internet de las cosas, sistemas inteligentes y administración de proyectos; con base en las normas y estándares aplicables para atender las áreas de oportunidad. resolver las necesidades y optimizar los procesos y recursos de diversos sectores.",
+          "revisar": true,
+          "nota": "Límite entre las competencias 2 y 3 en un salto de página del Anexo C: confirmar con Control Escolar a qué competencia pertenece.",
+          "asignaturas": [
+            {
+              "nombre": "Gestión de Proyectos de Tecnología",
+              "ambito_evaluacion": "UE",
+              "actividad": "Empleará metodologías de gestión de proyectos para la dirección y desarrollo de proyectos de Tecnologías de la Información.",
+              "clave": "ITIID-R-11"
+            },
+            {
+              "nombre": "Programación para Inteligencia Artificial",
+              "ambito_evaluacion": "IE",
+              "actividad": "Comprenderá, diseñará e implementará algoritmos de Inteligencia Artificial a través del uso de lenguajes de programación con el fin de proponer soluciones a problemas en diversos sectores.",
+              "clave": "ITIID-R-12"
+            },
+            {
+              "nombre": "Administración de Servidores",
+              "ambito_evaluacion": "UE",
+              "actividad": "Implementará servicios en la red mediante la instalación de infraestructura física y virtual, incluyendo administración de usuarios, almacenamiento, impresión, bases de datos, correo electrónico, servicios WEB, VPN y plataformas de servicios en la nube para soportar las funciones del negocio.",
+              "clave": "ITIID-R-13"
+            },
+            {
+              "nombre": "Administración de Redes Empresariales",
+              "ambito_evaluacion": "UE",
+              "actividad": "Implementará los servicios, procesos y políticas de las redes empresariales para mejorar la disponibilidad, la seguridad y el rendimiento a través de los protocolos de ruteo interno y externo, automatizando los procesos de administración y el monitoreo de los dispositivos.",
+              "clave": "ITIID-R-14"
+            },
+            {
+              "nombre": "Informática Forense",
+              "ambito_evaluacion": "UE",
+              "actividad": "Analizará la infraestructura de tecnologías de la información ante eventos de seguridad ocurridos e implementará las acciones previstas para minimizar el impacto en la continuidad del negocio y evitar dichos eventos de seguridad en el futuro.",
+              "clave": "ITIID-R-15"
+            },
+            {
+              "nombre": "Internet de las Cosas",
+              "ambito_evaluacion": "IE",
+              "actividad": "Desarrollará sistemas de IoT mediante la integración de software y hardware para el monitoreo, control, análisis de datos y gestión de sistemas embebidos.",
+              "clave": "ITIID-R-16"
+            },
+            {
+              "nombre": "Evaluación de Proyectos de Tecnología",
+              "ambito_evaluacion": "UE",
+              "actividad": "Evaluará el desarrollo de un proyecto de tecnologías de la información, mediante el análisis y seguimiento de la gestión de los recursos invertidos a lo largo de las fases del proyecto, validará los objetivos cumplidos, el éxito alcanzado, tomando en cuenta las áreas de mejora en la ejecución del mismo.",
+              "clave": "ITIID-R-17"
+            },
+            {
+              "nombre": "Ciencia de Datos",
+              "ambito_evaluacion": "IE",
+              "actividad": "Comprenderá, diseñará, implementará e interpretará algoritmos de Inteligencia Artificial para Ciencia de Datos con el fin de obtener perspectivas, conocimientos e ideas para resolver problemas de diversos sectores.",
+              "clave": "ITIID-R-18"
+            },
+            {
+              "nombre": "Tecnologías Disruptivas",
+              "ambito_evaluacion": "UE",
+              "actividad": "Integrará proyectos con tecnologías disruptivas a través del análisis de casos de estudio que midan el impacto en el modelo de negocio identificando tendencias y oportunidades, aplicando metodologías de desarrollo para fomentar la innovación y competitividad en diversos contextos profesionales asegurando una adopción responsable y ética.",
+              "clave": "ITIID-R-19"
+            },
+            {
+              "nombre": "Administración Avanzada de Servidores",
+              "ambito_evaluacion": "UE",
+              "actividad": "Implementará herramientas de administración, ejecución y configuración de microservicios y contenedores de alta disponibilidad basado en normas, estándares y buenas prácticas vigentes para su implementación en el entorno empresarial.",
+              "clave": "ITIID-R-20"
+            },
+            {
+              "nombre": "Proyecto Integrador III",
+              "ambito_evaluacion": "UE",
+              "actividad": "Desarrollará la capacidad de atender desafíos de innovación y de tecnología, a través de la aplicación de conocimientos, enfrentando situaciones complejas, para desarrollar autonomía y crear o proponer productos o servicios innovadores dentro de un marco ético y legal. El estudiante demostrará sus conocimientos tecnológicos e innovación para resolver necesidades de la realidad en su entorno o en el sector productivo. Reforzará habilidades de presentación y comunicación para transmitir resultados innovadores y liderar equipos efectivamente.",
+              "clave": "ITIID-R-21"
+            }
+          ]
+        }
+      ],
+      "pendientes": [
+        {
+          "tipo": "Estadía",
+          "competencia": "4",
+          "ambito_en_el_anexo": "Institución Educativa / Unidad Económica",
+          "detalle": "Desarrollar soluciones tecnológicas a través de lenguajes de programación estructurada, programación orientada a objetos y de consulta, herramientas de desarrollo asistido de software, usabilidad y pruebas, fundamentos de redes de área local, sistemas operativos, medidas de seguridad informática para contribuir a la eficiencia y productividad en diferentes contextos con un enfoque de impulso al desarrollo social, ambiental y de economía socialmente responsable. / Desarrollar soluciones tecnológicas multiplataforma de software web y móvil utilizando programación orientada a objetos, frameworks, bases de datos, estándares de calidad y diseño para resolver problemas del sector productivo, con un enfoque de inclusión, compromiso con la responsabilidad social, equidad social y de género, excelencia, vanguardia, innovación social e interculturalidad. / Desarrollar soluciones innovadoras de integración de tecnologías de la información mediante metodologías y herramientas de seguridad informática, internet de las cosas, sistemas inteligentes y administración de proyectos; con base en las normas y estándares aplicables para atender las áreas de oportunidad, resolver las necesidades y optimizar los procesos y recursos de diversos sectores.",
+          "motivo": "La Estadía tiene ámbito mixto IE/UE; decidir cómo se modela antes de cargarla."
+        }
+      ]
+    }
+  ]
+}

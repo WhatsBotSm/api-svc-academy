@@ -51,6 +51,25 @@ db/migraciones/         Cambios al esquema, en orden
 scripts/                Pruebas
 ```
 
+## Datos iniciales (seeds)
+
+Tres pasos, porque los datos cruzan servicios. Comparten `seed-map.json` (por omisión junto a los repos,
+`~/Documents/REPOSITORIES/seed-map.json`; otra ruta con `SEED_MAP`). Todos son idempotentes y corren en una transacción.
+
+| Paso | Dónde | Comando | Qué carga |
+|---|---|---|---|
+| 1 | academy | `npm run seed:1` | Formatos y escalas (si faltan) y el catálogo del Anexo C: 4 programas, 93 asignaturas con IE/UE y 14 competencias |
+|   |         | `npm run seed:1 -- --demo` | Lo anterior más dos unidades económicas de demostración |
+| 2 | personal | `DEMO_PASSWORD='…' npm run seed:2` | Cuentas de demo: 2 Mentores de UE, 1 Mentor Académico y 3 alumnos (`*.demo@uttec.test`) |
+| 3 | academy | `npm run seed:3` | Perfiles de los alumnos, una solicitud abierta y una asignación completa (mentores, materias IE y UE, formatos) |
+
+- `db/seeds/anexo_c.json` es la transcripción del Anexo C de la propuesta técnica. **Es un borrador por validar con
+  Control Escolar**: sus `advertencias`, las competencias con `revisar: true` (límite entre las competencias 2 y 3 de
+  TI e Innovación Digital 2024) y las notas de cada asignatura dicen qué confirmar. Las claves de asignatura son
+  provisionales y la Estadía (ámbito mixto IE/UE) no se carga: está en `pendientes`.
+- Los pasos 2 y 3 se niegan a correr con `NODE_ENV=production`. La contraseña de las cuentas de demo nunca está en el
+  código: sale de `DEMO_PASSWORD`.
+
 ## Rutas
 
 | Método | Ruta | Acceso |

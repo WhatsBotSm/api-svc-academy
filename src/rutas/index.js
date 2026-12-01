@@ -75,4 +75,17 @@ router.put('/enlace/asignaciones/:id/mentores', ...gestionAsignaciones, controll
 router.put('/enlace/asignaciones/:id/estatus', ...gestionAsignaciones, controllers.enlace.cambiarEstatusAsignacion)
 router.get('/enlace/asignaciones/:id/bitacora', ...gestionAsignaciones, controllers.enlace.bitacoraAsignacion)
 
+// Expediente de la asignación (los cuatro roles; cada ruta verifica la relación con la asignación)
+const sesion = [middlewares.verificaToken]
+router.get('/mis-asignaciones', ...sesion, controllers.expediente.misAsignaciones)
+router.get('/asignaciones/:id', ...sesion, controllers.expediente.detalleAsignacion)
+
+// Formatos K, L, M, Ñ y O
+router.get('/formatos/:id', ...sesion, controllers.expediente.obtenerFormato)
+router.get('/formatos/:id/imprimible', ...sesion, controllers.expediente.imprimible)
+router.put('/formatos/:id', ...alumno, middlewares.requierePermiso('formatos:editar_propios'), controllers.expediente.editarFormato)
+router.post('/formatos/:id/enviar', ...alumno, middlewares.requierePermiso('formatos:enviar'), controllers.expediente.enviarFormato)
+router.put('/formatos/:id/revisar', ...enlace, middlewares.requierePermiso('formatos:revisar'), controllers.expediente.revisarFormato)
+router.get('/revision', ...enlace, middlewares.requierePermiso('formatos:revisar'), controllers.expediente.colaRevision)
+
 export default router

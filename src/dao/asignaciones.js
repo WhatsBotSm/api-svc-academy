@@ -6,7 +6,7 @@ export const activaDeAlumno = (idAlumno, x = db) =>
 // Origen: listarAsignaciones() de asignaciones.js del boceto, sin los JOIN a persona/personal_dual: devuelve
 // id_persona del alumno e ids de los mentores, y el servicio resuelve los nombres con personal.
 // filtros.relacion limita a lo que el usuario puede ver (identidad + rol + relación, propuesta técnica §6).
-export function listar({ relacion, estatus, idAsignacion } = {}, x = db) {
+export function listar({ relacion, estatus, idAsignacion, idsAsignacion } = {}, x = db) {
   const where = []
   const params = []
   const agregar = (sql, valor) => {
@@ -20,6 +20,7 @@ export function listar({ relacion, estatus, idAsignacion } = {}, x = db) {
   if (relacion && 'id_mentor_academico' in relacion) agregar('a.id_personal_dual = ?', relacion.id_mentor_academico)
   if (estatus) agregar('a.estatus = ?', estatus)
   if (idAsignacion) agregar('a.id_asignacion = ?', idAsignacion)
+  if (idsAsignacion) agregar('a.id_asignacion = ANY(?::int[])', idsAsignacion)
   return x.all(
     `SELECT a.*, al.matricula, al.cuatrimestre_actual, al.id_persona AS id_persona_alumno, e.razon_social AS empresa,
             prog.nombre_carrera, prog.version, ini.nombre_proyecto,

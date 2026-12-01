@@ -1,6 +1,8 @@
 import { db } from '../configuraciones/baseDatos.js'
 import * as asignacionesDao from '../dao/asignaciones.js'
 import * as asignaturasDao from '../dao/asignaturas.js'
+import * as expedienteDao from '../dao/expediente.js'
+import { calificacionesPorParcial } from '../funciones/evaluacion/calificaciones.js'
 import { obtenerPersonalDual } from '../funciones/personal/clientePersonal.js'
 import { HttpError } from '../funciones/utilerias/httpError.js'
 import { validarId } from '../funciones/validaciones/comunes.js'
@@ -21,8 +23,8 @@ export function relacionDe(user) {
 }
 
 // Misma salida que listarAsignaciones() del boceto; los nombres de alumno y mentores vienen de personal.
-export async function listarAsignaciones(user, { estatus, idAsignacion } = {}, idTrackingReq) {
-  const filas = await asignacionesDao.listar({ relacion: relacionDe(user), estatus, idAsignacion })
+export async function listarAsignaciones(user, { estatus, idAsignacion, idsAsignacion } = {}, idTrackingReq) {
+  const filas = await asignacionesDao.listar({ relacion: relacionDe(user), estatus, idAsignacion, idsAsignacion })
   const nombres = await resolverNombres({
     persona_ids: filas.map((f) => f.id_persona_alumno),
     personal_dual_ids: filas.flatMap((f) => [f.id_mentor_ue, f.id_personal_dual]),
@@ -178,4 +180,48 @@ export async function bitacora(idTexto) {
   const id = validarId(idTexto, 'id_asignacion')
   if (!(await asignacionesDao.buscar(id))) throw new HttpError(404, 'Asignación no encontrada')
   return asignacionesDao.bitacoraDe(id)
+}
+
+// Devuelve la asignación (fila completa) solo si el usuario tiene relación con ella: el alumno la suya, cada
+// mentor las que tiene a cargo, el Enlace todas (propuesta técnica §6). 404 si no existe, 403 si no es suya.
+export async function asignacionVisible(user, idAsignacion, x) {
+  const a = await asignacionesDao.buscar(idAsignacion, x)
+  if (!a) throw new HttpError(404, 'Asignación no encontrada')
+  const relacion = relacionDe(user)
+  const ok = relacion === null ||
+    ('id_alumno' in relacion && relacion.id_alumno != null && a.id_alumno === relacion.id_alumno) ||
+    ('id_mentor_ue' in relacion && relacion.id_mentor_ue != null && a.id_mentor_ue === relacion.id_mentor_ue) ||
+    ('id_mentor_academico' in relacion && relacion.id_mentor_academico != null && a.id_personal_dual === relacion.id_mentor_academico)
+  if (!ok) throw new HttpError(403, 'No tienes relación con esta asignación')
+  return a
+}
+
+// GET /mis-asignaciones
+export const misAsignaciones = (user, idTrackingReq) => listarAsignaciones(user, {}, idTrackingReq)
+
+// GET /asignaciones/:id (misma forma que el boceto)
+export async function detalle(user, idTexto, idTrackingReq) {
+  const id = validarId(idTexto, 'id_asignacion')
+  const a = await asignacionVisible(user, id)
+  const [asignaturas, formatos, puestos, escala, competencias, planeacion, actividades, [resumen]] = await Promise.all([
+    expedienteDao.asignaturasDe(id),
+    expedienteDao.formatosDe(id),
+    expedienteDao.puestosDe(id),
+    expedienteDao.escalaDe(id),
+    expedienteDao.competenciasDe(id, a.id_cat_programa_educativo),
+    expedienteDao.temasDe(id),
+    expedienteDao.actividadesDe(id),
+    listarAsignaciones(user, { idAsignacion: id }, idTrackingReq),
+  ])
+  return {
+    ...resumen,
+    asignaturas,
+    formatos,
+    puestos,
+    escala,
+    competencias,
+    planeacion,
+    calificaciones: calificacionesPorParcial(actividades, escala, asignaturas),
+    _estatus: a.estatus,
+  }
 }

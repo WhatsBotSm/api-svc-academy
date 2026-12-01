@@ -94,6 +94,7 @@ const PERSONAS_PRUEBA = [PERSONA_CON_PERFIL, PERSONA_SIN_PERFIL, PERSONA_DUPLICA
 let idPrograma, idProgramaInactivo
 const programasCreados = []
 let formatosInsertados = []
+let escalaInsertada = []
 const empresasCreadas = []
 try {
   idPrograma = (await db.one(`INSERT INTO cat_programa_educativo (division, nombre_carrera, "version") VALUES ('PRUEBA','Programa de prueba','2024') RETURNING id_cat_programa_educativo`)).id_cat_programa_educativo
@@ -105,10 +106,10 @@ try {
 
   const activa = (rol, permisos) => ({ activo: true, rol, permisos })
   // Los permisos del rol ENLACE_DUAL que usan estas rutas (perfiles.js de personal)
-  cuentas.set(1, activa('ENLACE_DUAL', ['catalogos:administrar', 'personas:administrar', 'solicitudes:gestionar', 'asignaciones:gestionar', 'dashboard:ver']))
+  cuentas.set(1, activa('ENLACE_DUAL', ['catalogos:administrar', 'personas:administrar', 'solicitudes:gestionar', 'asignaciones:gestionar', 'formatos:revisar', 'formatos:ver_todos', 'dashboard:ver']))
   cuentas.set(3, activa('ENLACE_DUAL', []))
   cuentas.set(2, activa('MENTOR_UE', ['evaluacion:calificar']))
-  for (const id of PERSONAS_PRUEBA) cuentas.set(id, activa('ALUMNO', ['formatos:ver_propios', 'solicitudes:crear', 'solicitudes:ver_propias']))
+  for (const id of PERSONAS_PRUEBA) cuentas.set(id, activa('ALUMNO', ['formatos:ver_propios', 'formatos:editar_propios', 'formatos:enviar', 'solicitudes:crear', 'solicitudes:ver_propias']))
   personas.set(NUEVO, { rol: 'ALUMNO', id_externo: 'PRUEBA-0010' })
   personas.set(SIN_MATRICULA, { rol: 'ALUMNO', id_externo: null })
   personas.set(MATRICULA_OCUPADA, { rol: 'ALUMNO', id_externo: 'PRUEBA-0001' })
@@ -497,6 +498,106 @@ try {
   r = await del(`/enlace/planeacion/${t1.id_planeacion_tema}`, enlace); check('borrarlo otra vez → 404', ...st(r, 404))
   r = await get('/enlace/planeacion', mentorUe); check('mentor UE no administra la planeación (403)', ...st(r, 403))
 
+  console.log('— expediente: relación con la asignación')
+  if (!(await db.one(`SELECT 1 FROM cat_escala WHERE "version" = '2024' LIMIT 1`))) {
+    for (const [codigo, nombre, valor, orden] of [['E', 'Estratégico', 10, 1], ['A', 'Autónomo', 9, 2], ['B', 'Básico', 8, 3], ['R', 'Receptivo', 7, 4], ['NA', 'No Acreditado', 0, 5]]) {
+      escalaInsertada.push((await db.one(`INSERT INTO cat_escala ("version", codigo, nombre, valor, orden) VALUES ('2024', $1, $2, $3, $4) RETURNING id_cat_escala`, [codigo, nombre, valor, orden])).id_cat_escala)
+    }
+  }
+  const mentorToken = (sub, rol, idPd) => {
+    cuentas.set(sub, activa(rol, ['formatos:ver_asignados']))
+    return firmar({ id_persona: sub, rol, permisos: [], id_personal_dual: idPd, id_empresa: null }, { subject: String(sub) })
+  }
+  const mUe85 = mentorToken(501, 'MENTOR_UE', 85)
+  const mAca83 = mentorToken(502, 'MENTOR_ACADEMICO', 83)
+  const mAca82 = mentorToken(503, 'MENTOR_ACADEMICO', 82)
+  const mSinPd = mentorToken(504, 'MENTOR_UE', null)
+  const otro = alumno(OTRO)
+
+  r = await get('/mis-asignaciones', nuevo)
+  check('alumno: /mis-asignaciones solo trae las suyas', r.status === 200 && r.json?.length === 1 && r.json[0].id_asignacion === asigNuevo.id_asignacion, r.txt.slice(0, 200))
+  r = await get('/mis-asignaciones', mUe85); check('Mentor de UE: ve las que tiene a cargo', r.status === 200 && r.json?.some((a) => a.id_asignacion === asigNuevo.id_asignacion) && r.json.every((a) => a.id_mentor_ue === 85))
+  r = await get('/mis-asignaciones', mSinPd); check('mentor sin id_personal_dual: lista vacía (no todas)', r.status === 200 && r.json?.length === 0, r.txt.slice(0, 100))
+  r = await get(`/asignaciones/${asigNuevo.id_asignacion}`, deEnlace); check('otro alumno → 403', ...st(r, 403))
+  r = await get(`/asignaciones/${asigNuevo.id_asignacion}`, mAca82); check('mentor académico que ya no la tiene → 403', ...st(r, 403))
+  r = await get(`/asignaciones/${asigNuevo.id_asignacion}`, mAca83); check('mentor académico a cargo → 200', ...st(r, 200))
+  r = await get(`/asignaciones/${asigNuevo.id_asignacion}`, mUe85); check('Mentor de UE a cargo → 200', ...st(r, 200))
+  r = await get('/asignaciones/999999', enlace); check('asignación inexistente → 404', ...st(r, 404))
+
+  await db.query(`UPDATE actividades SET desempeno = 'E' WHERE id_asignacion = $1`, [asigNuevo.id_asignacion])
+  r = await get(`/asignaciones/${asigNuevo.id_asignacion}`, nuevo)
+  const det = r.json
+  check('detalle: materias, 7 formatos, escala 2024 con valores numéricos', det?.asignaturas?.length === 2 && det?.formatos?.length === 7 &&
+    det?.escala?.length === 5 && det.escala.every((e) => typeof e.valor === 'number') && det.escala.at(-1).codigo === 'NA', JSON.stringify(det?.escala)?.slice(0, 200))
+  check('detalle: competencias solo con las materias de la estancia', det?.competencias?.find((c) => c.id_cat_competencia === c1.id_cat_competencia)?.asignaturas?.map((a) => a.clave).join() === 'PR-01,PR-02', JSON.stringify(det?.competencias)?.slice(0, 300))
+  check('detalle: planeación de sus materias', det?.planeacion?.length > 0 && det.planeacion.every((t) => [mat1.id_asignatura, mat2.id_asignatura].includes(t.id_asignatura)))
+  const califP1 = det?.calificaciones?.[1]?.find((c) => c.id_asignatura === mat1.id_asignatura)
+  check('calificaciones: promedio numérico con la escala numeric(5,2) (E → 10)', califP1?.actividades === 1 && califP1?.calificadas === 1 && califP1?.promedio === 10, JSON.stringify(califP1))
+  check('detalle trae nombres de personal y el estatus', det?.alumno?.nombre_completo === 'Alumno Nuevo Prueba' && det?._estatus === 'ACTIVA')
+
+  console.log('— formatos')
+  const relDe = async (idAsig, clave, parcial = 0) => (await db.one(
+    `SELECT r.id_rel FROM rel_formato_asignacion r JOIN cat_formato f USING (id_formatos) WHERE r.id_asignacion = $1 AND f.clave = $2 AND r.parcial = $3`, [idAsig, clave, parcial])).id_rel
+  const relK = await relDe(asigNuevo.id_asignacion, 'K')
+  const relO = await relDe(asigNuevo.id_asignacion, 'O')
+  const relN1 = await relDe(asigNuevo.id_asignacion, 'N', 1)
+  const relN2 = await relDe(asigNuevo.id_asignacion, 'N', 2)
+  r = await get(`/formatos/${relK}`, nuevo); check('GET /formatos/:id del alumno 200 con contenido {}', r.status === 200 && r.json?.clave === 'K' && JSON.stringify(r.json?.contenido) === '{}', r.txt.slice(0, 200))
+  r = await get(`/formatos/${relK}`, deEnlace); check('formato de otro alumno → 403', ...st(r, 403))
+  r = await get('/formatos/999999', nuevo); check('formato inexistente → 404', ...st(r, 404))
+  r = await get(`/formatos/${relN1}/imprimible`, mUe85)
+  const imp = r.json
+  check('imprimible: formato, asignación, programa, empresa, iniciativa y competencias', r.status === 200 && imp?.formato?.clave === 'N' && imp?.formato?.parcial === 1 &&
+    imp?.asignacion?.alumno?.nombre_completo === 'Alumno Nuevo Prueba' && imp?.programa?.nombre_carrera === 'Programa de prueba' && imp?.empresa?.razon_social === 'Empresa dos (prueba)' &&
+    imp?.iniciativa?.nombre_proyecto === 'Iniciativa libre' && imp?.competencias?.length >= 1, r.txt.slice(0, 300))
+  check('imprimible: actividades con su valor numérico y calificaciones', imp?.actividades?.[0]?.valor === 10 && imp?.calificaciones?.[1]?.length === 2)
+
+  r = await put(`/formatos/${relK}`, nuevo, { contenido: [1, 2] }); check('contenido que es lista → 400', ...st(r, 400))
+  r = await put(`/formatos/${relK}`, nuevo, { contenido: 'texto' }); check('contenido que no es objeto → 400', ...st(r, 400))
+  r = await put(`/formatos/${relK}`, nuevo, { contenido: { grande: 'x'.repeat(70 * 1024) } }); check('contenido de más de 64 KB → 400', ...st(r, 400))
+  r = await put(`/formatos/${relK}`, enlace, { contenido: {} }); check('el Enlace no edita formatos del alumno (403)', ...st(r, 403))
+  r = await put(`/formatos/${relK}`, deEnlace, { contenido: {} }); check('otro alumno no edita el formato (403)', ...st(r, 403))
+  r = await put(`/formatos/${relK}`, nuevo, { contenido: { descripcion_proyecto: 'Sistema de inventarios', objetivos: ['a', 'b'] } })
+  check('PUT /formatos/:id 200 guarda el contenido como JSON', r.status === 200 && r.json?.contenido?.descripcion_proyecto === 'Sistema de inventarios' && r.json?.contenido?.objetivos?.length === 2, r.txt.slice(0, 200))
+
+  r = await put(`/formatos/${relO}`, nuevo, { contenido: { comentarios: 'mío', calificaciones: [{ x: 1 }] } })
+  check('formato O: el alumno no puede escribir calificaciones', r.status === 200 && r.json?.contenido?.comentarios === 'mío' && !('calificaciones' in (r.json?.contenido ?? {})), r.txt.slice(0, 200))
+  await db.query(`UPDATE rel_formato_asignacion SET contenido = contenido || '{"calificaciones": [{"id_asignatura": 1, "codigo": "E"}], "retroalimentacion_final": "Buen cierre"}'::jsonb WHERE id_rel = $1`, [relO])
+  r = await put(`/formatos/${relO}`, nuevo, { contenido: { comentarios: 'cambio', calificaciones: [], retroalimentacion_final: 'hackeado' } })
+  check('formato O: se conservan calificaciones y retroalimentación final del Mentor', r.status === 200 && r.json?.contenido?.comentarios === 'cambio' &&
+    r.json?.contenido?.calificaciones?.[0]?.codigo === 'E' && r.json?.contenido?.retroalimentacion_final === 'Buen cierre', r.txt.slice(0, 300))
+
+  r = await post(`/formatos/${relN2}/enviar`, nuevo); check('enviar Ñ sin actividades en ese parcial → 422', ...st(r, 422))
+  r = await post(`/formatos/${relN1}/enviar`, nuevo); check('enviar Ñ con actividades 200', r.status === 200 && r.json?.estatus === 'EN_REVISION', r.txt)
+  r = await post(`/formatos/${relK}/enviar`, enlace); check('el Enlace no envía formatos (403)', ...st(r, 403))
+  r = await post(`/formatos/${relK}/enviar`, nuevo); check('enviar K 200: EN_REVISION con fecha de envío', r.status === 200 && r.json?.estatus === 'EN_REVISION' && r.json?.fecha_envio, r.txt)
+  r = await post(`/formatos/${relK}/enviar`, nuevo); check('enviarlo otra vez → 409', ...st(r, 409))
+  r = await put(`/formatos/${relK}`, nuevo, { contenido: {} }); check('editar mientras está en revisión → 409', ...st(r, 409))
+
+  r = await get('/revision', enlace)
+  const enCola = r.json?.find((x) => x.id_rel === relK)
+  check('GET /revision (por omisión EN_REVISION) con la asignación y el nombre del alumno', r.status === 200 && enCola?.asignacion?.alumno?.nombre_completo === 'Alumno Nuevo Prueba' && r.json.every((x) => x.estatus === 'EN_REVISION'), r.txt.slice(0, 200))
+  r = await get('/revision?estatus=XYZ', enlace); check('estatus de la cola inválido → 400', ...st(r, 400))
+  r = await get('/revision', mUe85); check('mentor no ve la cola de revisión (403)', ...st(r, 403))
+
+  r = await put(`/formatos/${relK}/revisar`, nuevo, { decision: 'ACEPTADO' }); check('el alumno no revisa (403)', ...st(r, 403))
+  r = await put(`/formatos/${relK}/revisar`, enlace, { decision: 'TAL_VEZ' }); check('decisión inválida → 400', ...st(r, 400))
+  r = await put(`/formatos/${relK}/revisar`, enlace, { decision: 'RECHAZADO', observaciones: '  ' }); check('rechazar sin observaciones → 400', ...st(r, 400))
+  r = await put(`/formatos/${relK}/revisar`, enlace, { decision: 'RECHAZADO', observaciones: 'Falta el objetivo general' })
+  check('rechazar con observaciones 200', r.status === 200 && r.json?.estatus === 'RECHAZADO' && r.json?.observaciones === 'Falta el objetivo general' && r.json?.fecha_revision, r.txt)
+  r = await put(`/formatos/${relK}/revisar`, enlace, { decision: 'ACEPTADO' }); check('revisar uno que ya no está en revisión → 409', ...st(r, 409))
+  r = await put(`/formatos/${relK}`, nuevo, { contenido: { descripcion_proyecto: 'Sistema de inventarios', objetivo_general: 'Controlar existencias' } }); check('rechazado: el alumno puede corregirlo', ...st(r, 200))
+  r = await post(`/formatos/${relK}/enviar`, nuevo); check('al reenviarlo se limpian las observaciones', r.status === 200 && r.json?.observaciones === null, r.txt)
+  const dobleRev = await Promise.all([put(`/formatos/${relK}/revisar`, enlace, { decision: 'ACEPTADO' }), put(`/formatos/${relK}/revisar`, enlace, { decision: 'RECHAZADO', observaciones: 'X' })])
+  check('2 revisiones simultáneas: solo una se aplica', dobleRev.filter((x) => x.status === 200).length === 1 && dobleRev.filter((x) => x.status === 409).length === 1, `(${dobleRev.map((x) => x.status).join(',')})`)
+  r = await get(`/enlace/asignaciones/${asigNuevo.id_asignacion}/bitacora`, enlace)
+  const eventos = r.json?.map((x) => x.evento) ?? []
+  check('bitácora: envíos y revisiones de formatos', eventos.filter((e) => e === 'FORMATO_ENVIADO').length === 3 && eventos.includes('FORMATO_RECHAZADO') && eventos.filter((e) => /^FORMATO_(ACEPTADO|RECHAZADO)$/.test(e)).length === 2, eventos.join())
+
+  const relKOtro = await relDe(asigOtro.id_asignacion, 'K')
+  r = await put(`/formatos/${relKOtro}`, otro, { contenido: { a: 1 } }); check('formatos de una asignación FINALIZADA no se editan (409)', ...st(r, 409))
+  r = await get(`/formatos/${relKOtro}`, otro); check('pero el alumno sí puede consultarlos', ...st(r, 200))
+
   await new Promise((res) => falso.close(res))
   cuentas.set(80, activa('ENLACE_DUAL', []))
   r = await get('/sesion', token(80)); check('personal caído y sin caché → 503 (no se acepta a ciegas)', ...st(r, 503))
@@ -524,6 +625,7 @@ try {
   await db.query('DELETE FROM asignatura WHERE id_cat_programa_educativo = ANY($1)', [programas])
   await db.query('DELETE FROM cat_programa_educativo WHERE id_cat_programa_educativo = ANY($1)', [programas])
   if (formatosInsertados.length) await db.query('DELETE FROM cat_formato WHERE id_formatos = ANY($1)', [formatosInsertados])
+  if (escalaInsertada.length) await db.query('DELETE FROM cat_escala WHERE id_cat_escala = ANY($1)', [escalaInsertada])
   await pool.end()
 }
 process.exit(mal ? 1 : 0)

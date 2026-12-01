@@ -73,6 +73,13 @@ scripts/                Pruebas
 | GET | `/enlace/alumnos-sin-asignar` | Enlace + `asignaciones:gestionar`. Alumnos activos sin asignación activa y la empresa que pidieron |
 | GET / POST / PUT | `/enlace/programas`, `/enlace/programas/:id` | Enlace + `catalogos:administrar`. Versión 2020 o 2024 (escalas de la propuesta técnica §9.5) |
 | GET / POST / PUT | `/enlace/asignaturas?programa=`, `/enlace/asignaturas/:id` | Ídem. No se crean en programas inactivos |
+| GET | `/mis-asignaciones` | JWT. Las asignaciones con las que el usuario tiene relación |
+| GET | `/asignaciones/:id` | JWT + relación. Detalle: materias, formatos, puestos, escala, competencias, planeación y calificaciones |
+| GET | `/formatos/:id`, `/formatos/:id/imprimible` | JWT + relación. El formato y todo lo que su página y su versión impresa necesitan |
+| PUT | `/formatos/:id` | Alumno + `formatos:editar_propios`. `{ contenido }` (objeto JSON, máx. 64 KB); en BORRADOR o RECHAZADO y con la asignación ACTIVA |
+| POST | `/formatos/:id/enviar` | Alumno + `formatos:enviar`. Pasa a EN_REVISION; el Ñ exige al menos una actividad del parcial |
+| PUT | `/formatos/:id/revisar` | Enlace + `formatos:revisar`. `{ decision: ACEPTADO \| RECHAZADO, observaciones }` (obligatorias al rechazar) |
+| GET | `/revision?estatus=` | Enlace + `formatos:revisar`. Cola de formatos (por omisión EN_REVISION) |
 | GET / POST | `/enlace/competencias?programa=`, `/enlace/competencias` | Enlace + `catalogos:administrar`. `{ descripcion_competencia, ids_asignaturas, no_competencia? }`; sin número, toma el siguiente |
 | PUT / DELETE | `/enlace/competencias/:id` | Ídem. No se quita una asignatura con actividades de alumnos ni se borra una competencia en uso (409) |
 | GET / POST | `/enlace/planeacion?asignatura=`, `/enlace/planeacion` | Ídem. Temas por asignatura y parcial (1 a 3); el orden se asigna al final del parcial |
@@ -86,6 +93,17 @@ scripts/                Pruebas
 | POST / PUT | `/enlace/empresas`, `/enlace/empresas/:id` | Ídem. El PUT recalcula el cupo libre con las asignaciones activas |
 | POST | `/enlace/empresas/:id/iniciativas` | Ídem |
 | PUT / DELETE | `/enlace/iniciativas/:id` | Ídem. No se borra una iniciativa que ya tuvo asignaciones (409) |
+
+### Formatos y relación con la asignación
+
+- Toda ruta del expediente verifica la relación (propuesta técnica §6): el alumno ve lo suyo, cada mentor lo que tiene
+  a cargo y el Enlace todo. Un mentor sin `id_personal_dual` no ve nada (nunca "todo").
+- `cat_escala.valor` es numeric(5,2) en el DDL real y pg lo entrega como texto: se convierte a número al leerlo,
+  si no el promedio de calificaciones sumaría cadenas.
+- En el formato O el alumno no puede sobrescribir `calificaciones` ni `retroalimentacion_final` (las captura el Mentor
+  de UE en el cierre). El boceto solo protegía las calificaciones.
+- El alumno no edita ni envía formatos de una asignación que ya no está ACTIVA (nuevo).
+- Envío y revisión bloquean la fila del formato (dos revisiones simultáneas no se pisan) y quedan en la bitácora.
 
 ### Competencias y planeación
 

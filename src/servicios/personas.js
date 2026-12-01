@@ -15,6 +15,10 @@ export async function resolverNombres({ persona_ids = [], personal_dual_ids = []
   const r = vacio ? { personas: {}, personal_dual: {} } : await resolver({ persona_ids, personal_dual_ids }, idTrackingReq)
   return {
     persona: (id) => publica(r.personas[id]),
-    mentor: (id) => publica(r.personal_dual[id]?.persona),
+    // Con grado académico y puesto: los formatos oficiales firman con "ING. NOMBRE" (personal_dual de personal)
+    mentor: (id) => {
+      const pd = r.personal_dual[id]
+      return pd?.persona ? { ...publica(pd.persona), grado_academico: pd.grado_academico ?? null, puesto: pd.puesto ?? null } : null
+    },
   }
 }

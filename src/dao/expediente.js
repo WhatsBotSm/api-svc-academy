@@ -84,3 +84,14 @@ export const formatosDe = (idAsignacion, x = db) =>
 export const programaDe = (id, x = db) => x.one(`SELECT * FROM cat_programa_educativo WHERE id_cat_programa_educativo = $1`, [id])
 export const empresaDe = (id, x = db) => x.one(`SELECT * FROM empresa WHERE id_empresa = $1`, [id])
 export const iniciativaDe = (id, x = db) => x.one(`SELECT * FROM iniciativa_empresa WHERE id_iniciativa_empresa = $1`, [id])
+
+// Reportes de actividades (Ñ) de la asignación con su periodo y su evaluación: el formato O los usa como
+// "periodo" de cada matriz de evaluación.
+export const reportesDe = (idAsignacion, x = db) =>
+  x.all(
+    `SELECT r.parcial, r.estatus, r.estatus_evaluacion, r.fecha_evaluacion,
+            r.contenido->>'periodo_inicio' AS periodo_inicio, r.contenido->>'periodo_fin' AS periodo_fin
+       FROM rel_formato_asignacion r JOIN cat_formato f USING (id_formatos)
+      WHERE r.id_asignacion = $1 AND f.clave = 'N' ORDER BY r.parcial`,
+    [idAsignacion],
+  )

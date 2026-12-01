@@ -40,7 +40,7 @@ export async function obtener(user, id) {
 export async function imprimible(user, id, idTrackingReq) {
   const { rel, asignacion: a } = await formatoVisible(user, id)
   const idA = a.id_asignacion
-  const [[resumen], escala, asignaturas, programa, empresa, iniciativa, competencias, actividades, puestos] = await Promise.all([
+  const [[resumen], escala, asignaturas, programa, empresa, iniciativa, competencias, actividades, puestos, reportes] = await Promise.all([
     listarAsignaciones(user, { idAsignacion: idA }, idTrackingReq),
     expedienteDao.escalaDe(idA),
     expedienteDao.asignaturasDe(idA),
@@ -50,6 +50,7 @@ export async function imprimible(user, id, idTrackingReq) {
     expedienteDao.competenciasDe(idA, a.id_cat_programa_educativo),
     expedienteDao.actividadesDe(idA),
     expedienteDao.puestosDe(idA),
+    expedienteDao.reportesDe(idA),
   ])
   return {
     formato: {
@@ -58,7 +59,7 @@ export async function imprimible(user, id, idTrackingReq) {
       contenido: rel.contenido,
     },
     asignacion: resumen,
-    programa, empresa, iniciativa, asignaturas, puestos, escala, competencias,
+    programa, empresa, iniciativa, asignaturas, puestos, escala, competencias, reportes,
     actividades: actividades.map((x) => ({ ...x, valor: valorDe(escala, x.desempeno) })),
     calificaciones: calificacionesPorParcial(actividades, escala, asignaturas),
   }

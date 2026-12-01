@@ -13,9 +13,17 @@ const baseApi = env.BASE_API
 const app = express()
 app.set('trust proxy', 1) // un salto: el gateway. Con `true` se puede falsear la IP con X-Forwarded-For
 app.disable('x-powered-by')
+app.set('etag', false) // sin ETag no hay 304: cada respuesta se calcula y se entrega completa
 app.use(helmet())
 app.use(cors({ origin: env.CORS_ORIGIN }))
 app.use(express.json({ limit: '100kb' }))
+
+// Las respuestas llevan datos personales (nombres, matrículas, solicitudes): el navegador no debe guardarlas en
+// su caché, que queda en el disco aunque se cierre la sesión (equipos compartidos, propuesta técnica §13 Privacidad).
+app.use((_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store')
+  next()
+})
 
 // Id de seguimiento: se reutiliza el que mande otro servicio o se genera uno (32 hex)
 app.use((req, res, next) => {

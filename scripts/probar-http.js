@@ -127,6 +127,7 @@ try {
   r = await get(''); check('GET /api 200', ...st(r, 200))
   r = await get('/no-existe'); check('ruta inexistente 404', ...st(r, 404))
   r = await get('', null, { idTrackingReq: 'xyz-789' }); check('idTrackingReq entrante se reutiliza', r.headers.get('idtrackingreq') === 'xyz-789')
+  check('Cache-Control: no-store y sin ETag (los datos personales no quedan en la caché del navegador)', r.headers.get('cache-control') === 'no-store' && !r.headers.get('etag'), `(${r.headers.get('cache-control')}, etag ${r.headers.get('etag')})`)
 
   console.log('— verificación del JWT')
   r = await get('/sesion'); check('sin token 401', ...st(r, 401))

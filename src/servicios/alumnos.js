@@ -1,0 +1,64 @@
+import { db } from '../configuraciones/baseDatos.js'
+import * as alumnoDao from '../dao/alumno.js'
+import * as programasDao from '../dao/programas.js'
+import { resolver } from '../funciones/personal/clientePersonal.js'
+import { HttpError } from '../funciones/utilerias/httpError.js'
+import { validarPerfilAlumno } from '../funciones/validaciones/alumnos.js'
+import { resolverNombres } from './personas.js'
+
+const MENSAJES_DUPLICADO = {
+  alumno_matricula_key: 'Esa matrícula ya tiene un perfil académico',
+}
+
+// La matrícula no se captura aquí: es el id_externo de la persona en personal (la validó la
+// Universidad, o la capturó el Enlace). Así academy y personal no pueden quedar con matrículas distintas.
+async function crearPerfil(idPersona, { id_programa, cuatrimestre_actual }, idTrackingReq) {
+  const persona = (await resolver({ persona_ids: [idPersona] }, idTrackingReq)).personas[idPersona]
+  if (!persona) throw new HttpError(404, 'Persona no encontrada')
+  if (persona.rol !== 'ALUMNO') throw new HttpError(409, 'La cuenta de esa persona no es de alumno')
+  if (!persona.id_externo) throw new HttpError(409, 'La cuenta no tiene matrícula registrada; contacta al Enlace dual')
+  if (!(await programasDao.buscarActivo(id_programa))) throw new HttpError(400, 'Programa educativo inválido')
+
+  try {
+    const idAlumno = await db.tx(async (t) => {
+      if ((await alumnoDao.buscarPorPersona(idPersona, t)).length) {
+        throw new HttpError(409, 'Ya existe un perfil académico para esta cuenta')
+      }
+      return (await alumnoDao.crear({
+        matricula: persona.id_externo, cuatrimestre: cuatrimestre_actual, id_programa, id_persona: idPersona,
+      }, t)).id_alumno
+    })
+    return alumnoDao.obtenerPerfil(idAlumno)
+  } catch (e) {
+    if (e.code === '23505' && MENSAJES_DUPLICADO[e.constraint]) throw new HttpError(409, MENSAJES_DUPLICADO[e.constraint])
+    throw e
+  }
+}
+
+// GET /alumno/perfil
+export async function obtenerMiPerfil(user) {
+  if (!user.id_alumno) throw new HttpError(404, 'Aún no tienes perfil académico')
+  return alumnoDao.obtenerPerfil(user.id_alumno)
+}
+
+// POST /alumno/perfil: el alumno recién registrado completa su programa y cuatrimestre.
+export async function crearMiPerfil(user, body, idTrackingReq) {
+  if (user.id_alumno) throw new HttpError(409, 'Ya tienes un perfil académico')
+  return crearPerfil(user.id_persona, validarPerfilAlumno(body), idTrackingReq)
+}
+
+// POST /enlace/alumnos: el Enlace completa el perfil de una cuenta de alumno que dio de alta en personal.
+export async function crearPerfilDe(body, idTrackingReq) {
+  const d = validarPerfilAlumno(body, { conPersona: true })
+  return crearPerfil(d.id_persona, d, idTrackingReq)
+}
+
+// GET /enlace/alumnos
+export const listarPerfiles = () => alumnoDao.listar()
+
+// GET /enlace/alumnos-sin-asignar (con el nombre del alumno desde personal)
+export async function listarSinAsignar(idTrackingReq) {
+  const filas = await alumnoDao.listarSinAsignar()
+  const nombres = await resolverNombres({ persona_ids: filas.map((f) => f.id_persona) }, idTrackingReq)
+  return filas.map((f) => ({ ...f, alumno: nombres.persona(f.id_persona) }))
+}

@@ -80,6 +80,14 @@ scripts/                Pruebas
 | POST | `/formatos/:id/enviar` | Alumno + `formatos:enviar`. Pasa a EN_REVISION; el Ñ exige al menos una actividad del parcial |
 | PUT | `/formatos/:id/revisar` | Enlace + `formatos:revisar`. `{ decision: ACEPTADO \| RECHAZADO, observaciones }` (obligatorias al rechazar) |
 | GET | `/revision?estatus=` | Enlace + `formatos:revisar`. Cola de formatos (por omisión EN_REVISION) |
+| GET | `/asignaciones/:id/actividades?parcial=` | JWT + relación. Actividades con su competencia, asignatura y ámbito IE/UE |
+| POST / PUT / DELETE | `/asignaciones/:id/actividades`, `/actividades/:id` | Alumno + `actividades:gestionar_propias`. Solo con el Ñ del parcial en BORRADOR o RECHAZADO |
+| POST / PUT / DELETE | `/asignaciones/:id/puestos`, `/puestos/:id` | Alumno + `puestos:gestionar_propios`. Solo con el formato M en BORRADOR o RECHAZADO |
+| GET | `/asignaciones/:id/evaluacion/:parcial` | JWT + relación. Actividades por competencia y asignatura, con `la_evalua_el_mentor_ue` |
+| PUT | `/actividades/:id/desempeno` | Mentor de UE a cargo + `evaluacion:calificar`. Solo asignaturas UE y con el reporte enviado |
+| PUT | `/formatos/:id/retroalimentacion` | Ídem, formato Ñ sin cerrar |
+| POST | `/formatos/:id/cerrar-evaluacion` | Ídem. En orden de parciales, con todas las actividades UE calificadas y retroalimentación |
+| GET / PUT | `/asignaciones/:id/cierre-o` | GET con relación; PUT del Mentor de UE con los 3 parciales cerrados: calificación final de cada asignatura UE |
 | GET / POST | `/enlace/competencias?programa=`, `/enlace/competencias` | Enlace + `catalogos:administrar`. `{ descripcion_competencia, ids_asignaturas, no_competencia? }`; sin número, toma el siguiente |
 | PUT / DELETE | `/enlace/competencias/:id` | Ídem. No se quita una asignatura con actividades de alumnos ni se borra una competencia en uso (409) |
 | GET / POST | `/enlace/planeacion?asignatura=`, `/enlace/planeacion` | Ídem. Temas por asignatura y parcial (1 a 3); el orden se asigna al final del parcial |
@@ -104,6 +112,17 @@ scripts/                Pruebas
   de UE en el cierre). El boceto solo protegía las calificaciones.
 - El alumno no edita ni envía formatos de una asignación que ya no está ACTIVA (nuevo).
 - Envío y revisión bloquean la fila del formato (dos revisiones simultáneas no se pisan) y quedan en la bitácora.
+
+### Evaluación del Mentor de UE
+
+- **Solo asignaturas UE** (Anexo C y §6, migración 002): el Mentor de UE no califica actividades de asignaturas IE ni
+  sin clasificar; no cuentan para "todas calificadas" ni para el cierre del formato O.
+- **Parciales en orden** (§9.3): el parcial 2 se cierra con el 1 cerrado y el 3 con el 2. Un parcial cerrado no se
+  vuelve a calificar ni cambia su retroalimentación.
+- El formato O sugiere el nivel más cercano al promedio de los parciales; la calificación final la decide el Mentor.
+- Calificar, cerrar, editar actividades y enviar el reporte bloquean la misma fila del formato, así que no se cruzan.
+- Borrar una actividad conserva su bitácora: las entradas se desvinculan antes (en el boceto fallaba por la FK).
+- Nada se edita ni se califica si la asignación no está ACTIVA; los puestos solo con el formato M editable.
 
 ### Competencias y planeación
 

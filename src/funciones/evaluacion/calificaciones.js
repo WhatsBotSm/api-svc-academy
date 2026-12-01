@@ -19,8 +19,19 @@ export function calificacionesPorParcial(actividades, escala, asignaturas) {
       const acts = actividades.filter((x) => x.parcial === p && x.id_asignatura === a.id_asignatura)
       const calificadas = acts.filter((x) => x.desempeno)
       const prom = promedio(calificadas.map((x) => valorDe(escala, x.desempeno)).filter((v) => v !== null))
-      return { id_asignatura: a.id_asignatura, clave: a.clave, nombre: a.nombre, actividades: acts.length, calificadas: calificadas.length, promedio: prom }
+      return {
+        id_asignatura: a.id_asignatura, clave: a.clave, nombre: a.nombre, ambito_evaluacion: a.ambito_evaluacion ?? null,
+        actividades: acts.length, calificadas: calificadas.length, promedio: prom,
+      }
     })
   }
   return salida
 }
+
+// Nivel de la escala cuyo valor está más cerca del promedio (para sugerir la calificación final del formato O)
+export const nivelMasCercano = (escala, prom) =>
+  prom === null || !escala.length ? null : [...escala].sort((x, y) => Math.abs(x.valor - prom) - Math.abs(y.valor - prom))[0].codigo
+
+// Solo las asignaturas UE las califica el Mentor de la Unidad Económica (Anexo C y §6; migración 002).
+// NULL (sin clasificar) cuenta como "no le corresponde".
+export const evaluaLaUnidadEconomica = (asignatura) => asignatura?.ambito_evaluacion === 'UE'

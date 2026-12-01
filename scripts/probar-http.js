@@ -90,6 +90,15 @@ const st = (r, s) => [r.status === s, `(status ${r.status} ${r.txt.slice(0, 160)
 const PERSONA_CON_PERFIL = 900_001, PERSONA_SIN_PERFIL = 900_002, PERSONA_DUPLICADA = 900_003
 const NUEVO = 900_010, SIN_MATRICULA = 900_011, MATRICULA_OCUPADA = 900_012, DE_ENLACE = 900_020, MENTOR = 900_021
 const OTRO = 900_013
+// Permisos de cada rol, iguales a src/configuraciones/perfiles.js de api-svc-personal (contrato de permisos)
+const PERMISOS = {
+  ALUMNO: ['solicitudes:crear', 'solicitudes:ver_propias', 'estadia:ver_propia', 'formatos:ver_propios', 'formatos:editar_propios',
+    'formatos:enviar', 'actividades:gestionar_propias', 'puestos:gestionar_propios', 'perfil:editar'],
+  MENTOR_UE: ['alumnos:ver_asignados_ue', 'evaluacion:calificar', 'formatos:ver_asignados', 'catalogo_competencias:ver', 'perfil:editar'],
+  MENTOR_ACADEMICO: ['alumnos:ver_supervisados', 'formatos:ver_asignados', 'historial:ver', 'perfil:editar'],
+  ENLACE_DUAL: ['catalogos:administrar', 'personas:administrar', 'solicitudes:gestionar', 'asignaciones:gestionar', 'formatos:revisar',
+    'formatos:ver_todos', 'dashboard:ver', 'perfil:editar'],
+}
 const PERSONAS_PRUEBA = [PERSONA_CON_PERFIL, PERSONA_SIN_PERFIL, PERSONA_DUPLICADA, NUEVO, SIN_MATRICULA, MATRICULA_OCUPADA, DE_ENLACE, OTRO]
 let idPrograma, idProgramaInactivo
 const programasCreados = []
@@ -106,10 +115,10 @@ try {
 
   const activa = (rol, permisos) => ({ activo: true, rol, permisos })
   // Los permisos del rol ENLACE_DUAL que usan estas rutas (perfiles.js de personal)
-  cuentas.set(1, activa('ENLACE_DUAL', ['catalogos:administrar', 'personas:administrar', 'solicitudes:gestionar', 'asignaciones:gestionar', 'formatos:revisar', 'formatos:ver_todos', 'dashboard:ver']))
+  cuentas.set(1, activa('ENLACE_DUAL', PERMISOS.ENLACE_DUAL))
   cuentas.set(3, activa('ENLACE_DUAL', []))
   cuentas.set(2, activa('MENTOR_UE', ['evaluacion:calificar']))
-  for (const id of PERSONAS_PRUEBA) cuentas.set(id, activa('ALUMNO', ['formatos:ver_propios', 'formatos:editar_propios', 'formatos:enviar', 'solicitudes:crear', 'solicitudes:ver_propias']))
+  for (const id of PERSONAS_PRUEBA) cuentas.set(id, activa('ALUMNO', PERMISOS.ALUMNO))
   personas.set(NUEVO, { rol: 'ALUMNO', id_externo: 'PRUEBA-0010' })
   personas.set(SIN_MATRICULA, { rol: 'ALUMNO', id_externo: null })
   personas.set(MATRICULA_OCUPADA, { rol: 'ALUMNO', id_externo: 'PRUEBA-0001' })
@@ -506,7 +515,7 @@ try {
     }
   }
   const mentorToken = (sub, rol, idPd) => {
-    cuentas.set(sub, activa(rol, ['formatos:ver_asignados']))
+    cuentas.set(sub, activa(rol, PERMISOS[rol]))
     return firmar({ id_persona: sub, rol, permisos: [], id_personal_dual: idPd, id_empresa: null }, { subject: String(sub) })
   }
   const mUe85 = mentorToken(501, 'MENTOR_UE', 85)
@@ -543,6 +552,7 @@ try {
   const relO = await relDe(asigNuevo.id_asignacion, 'O')
   const relN1 = await relDe(asigNuevo.id_asignacion, 'N', 1)
   const relN2 = await relDe(asigNuevo.id_asignacion, 'N', 2)
+  const relN3 = await relDe(asigNuevo.id_asignacion, 'N', 3)
   r = await get(`/formatos/${relK}`, nuevo); check('GET /formatos/:id del alumno 200 con contenido {}', r.status === 200 && r.json?.clave === 'K' && JSON.stringify(r.json?.contenido) === '{}', r.txt.slice(0, 200))
   r = await get(`/formatos/${relK}`, deEnlace); check('formato de otro alumno → 403', ...st(r, 403))
   r = await get('/formatos/999999', nuevo); check('formato inexistente → 404', ...st(r, 404))
@@ -599,6 +609,103 @@ try {
   r = await put(`/formatos/${relKOtro}`, otro, { contenido: { a: 1 } }); check('formatos de una asignación FINALIZADA no se editan (409)', ...st(r, 409))
   r = await get(`/formatos/${relKOtro}`, otro); check('pero el alumno sí puede consultarlos', ...st(r, 200))
 
+  console.log('— actividades del reporte Ñ')
+  const act = (body, tok = nuevo) => post(`/asignaciones/${asigNuevo.id_asignacion}/actividades`, tok, { id_cat_competencia: c1.id_cat_competencia, descripcion_actividad: 'Actividad', ...body })
+  r = await act({ parcial: 1, id_asignatura: mat1.id_asignatura }); check('parcial con el reporte ya enviado → 409', ...st(r, 409))
+  r = await act({ parcial: 2, id_asignatura: mat3.id_asignatura }); check('asignatura que no es de la estancia → 400', ...st(r, 400))
+  r = await act({ parcial: 4, id_asignatura: mat1.id_asignatura }); check('parcial 4 → 400', ...st(r, 400))
+  r = await act({ parcial: 2, id_asignatura: mat1.id_asignatura, horas_dedicacion: -1 }); check('horas negativas → 400', ...st(r, 400))
+  r = await act({ parcial: 2, id_asignatura: mat1.id_asignatura }, deEnlace); check('otro alumno no captura en esta asignación (403)', ...st(r, 403))
+  r = await act({ parcial: 2, id_asignatura: mat1.id_asignatura }, mUe85); check('el mentor no captura actividades (403)', ...st(r, 403))
+  r = await act({ parcial: 2, id_asignatura: mat1.id_asignatura, descripcion_actividad: 'Diseño de la base de datos', entregable: 'Diagrama ER', horas_dedicacion: '12.5' })
+  check('POST actividad 201 (asignatura UE)', r.status === 201 && Number(r.json?.horas_dedicacion) === 12.5 && r.json?.parcial === 2, r.txt)
+  const actUe2 = r.json
+  r = await act({ parcial: 2, id_asignatura: mat2.id_asignatura, descripcion_actividad: 'Reporte técnico' }); check('POST actividad 201 (asignatura IE)', ...st(r, 201))
+  const actIe2 = r.json
+  r = await put(`/actividades/${actIe2.id_actividades}`, nuevo, { id_cat_competencia: c1.id_cat_competencia, id_asignatura: mat2.id_asignatura, descripcion_actividad: 'Reporte técnico v2' })
+  check('PUT actividad 200', r.status === 200 && r.json?.descripcion_actividad === 'Reporte técnico v2' && r.json?.parcial === 2, r.txt)
+  const actP1 = (await db.one('SELECT id_actividades FROM actividades WHERE id_asignacion = $1 AND parcial = 1', [asigNuevo.id_asignacion])).id_actividades
+  r = await put(`/actividades/${actP1}`, nuevo, { id_cat_competencia: c1.id_cat_competencia, id_asignatura: mat1.id_asignatura, descripcion_actividad: 'X' }); check('editar actividad de un reporte enviado → 409', ...st(r, 409))
+  const temporal = (await act({ parcial: 2, id_asignatura: mat1.id_asignatura, descripcion_actividad: 'Para borrar' })).json
+  await put(`/actividades/${temporal.id_actividades}`, nuevo, { id_cat_competencia: c1.id_cat_competencia, id_asignatura: mat1.id_asignatura, descripcion_actividad: 'Para borrar v2' })
+  r = await del(`/actividades/${temporal.id_actividades}`, nuevo)
+  const bitTemporal = await db.all(`SELECT evento, id_actividades FROM bitacora_actividades WHERE descripcion LIKE 'Parcial 2%' OR descripcion LIKE $1`, [`Actividad ${temporal.id_actividades} %`])
+  check('DELETE actividad con bitácora previa 200 (el boceto fallaba por la FK); el historial se conserva', r.status === 200 &&
+    bitTemporal.some((b) => b.evento === 'ACTIVIDAD_ELIMINADA') && !(await db.one('SELECT 1 FROM bitacora_actividades WHERE id_actividades = $1', [temporal.id_actividades])), r.txt)
+  r = await del(`/actividades/${temporal.id_actividades}`, nuevo); check('borrarla otra vez → 404', ...st(r, 404))
+  r = await get(`/asignaciones/${asigNuevo.id_asignacion}/actividades?parcial=2`, mUe85)
+  check('GET actividades del parcial con el ámbito de su asignatura', r.status === 200 && r.json?.length === 2 && r.json.map((x) => x.ambito_evaluacion).sort().join() === 'IE,UE', r.txt.slice(0, 200))
+
+  console.log('— puestos del formato M')
+  const relM = await relDe(asigNuevo.id_asignacion, 'M')
+  r = await post(`/asignaciones/${asigNuevo.id_asignacion}/puestos`, nuevo, { objetivo: 'x' }); check('puesto sin nombre → 400', ...st(r, 400))
+  r = await post(`/asignaciones/${asigNuevo.id_asignacion}/puestos`, deEnlace, { nombre: 'X' }); check('otro alumno → 403', ...st(r, 403))
+  r = await post(`/asignaciones/${asigNuevo.id_asignacion}/puestos`, nuevo, { nombre: 'Desarrollador junior', periodo: 'Sep-Dic', objetivo: 'Apoyar al equipo' })
+  check('POST puesto 201 (cuatrimestre por omisión el de la asignación)', r.status === 201 && r.json?.cuatrimestre === 7, r.txt)
+  const puesto = r.json
+  r = await put(`/puestos/${puesto.id_puesto}`, nuevo, { nombre: 'Desarrollador junior', cuatrimestre: 8 }); check('PUT puesto 200', r.status === 200 && r.json?.cuatrimestre === 8, r.txt)
+  r = await post(`/formatos/${relM}/enviar`, nuevo); check('enviar el formato M 200', ...st(r, 200))
+  r = await put(`/puestos/${puesto.id_puesto}`, nuevo, { nombre: 'Otro' }); check('con el M enviado no se editan puestos (409, nuevo)', ...st(r, 409))
+  r = await del(`/puestos/${puesto.id_puesto}`, nuevo); check('ni se borran (409)', ...st(r, 409))
+
+  console.log('— evaluación del Mentor de UE')
+  const mUe86 = mentorToken(505, 'MENTOR_UE', 86)
+  r = await post(`/formatos/${relN2}/enviar`, nuevo); check('el alumno envía el Ñ del parcial 2', ...st(r, 200))
+  r = await get(`/asignaciones/${asigNuevo.id_asignacion}/evaluacion/2`, mUe85)
+  const ev2 = r.json
+  const asigsEv = ev2?.competencias?.flatMap((c) => c.asignaturas) ?? []
+  check('GET evaluación: marca qué asignaturas califica el Mentor de UE', r.status === 200 && asigsEv.find((a) => a.id_asignatura === mat1.id_asignatura)?.la_evalua_el_mentor_ue === true &&
+    asigsEv.find((a) => a.id_asignatura === mat2.id_asignatura)?.la_evalua_el_mentor_ue === false && ev2?.todas_calificadas === false, r.txt.slice(0, 300))
+  r = await get(`/asignaciones/${asigNuevo.id_asignacion}/evaluacion/5`, mUe85); check('parcial 5 → 400', ...st(r, 400))
+  r = await put(`/actividades/${actIe2.id_actividades}/desempeno`, mUe85, { desempeno: 'A' })
+  check('calificar una asignatura IE → 403 (la evalúa la Institución)', r.status === 403 && /Institución/.test(r.json?.error ?? ''), r.txt)
+  r = await put(`/actividades/${actUe2.id_actividades}/desempeno`, mUe85, { desempeno: 'AU' }); check('código de la escala 2020 en un programa 2024 → 400', ...st(r, 400))
+  r = await put(`/actividades/${actUe2.id_actividades}/desempeno`, mAca83, { desempeno: 'A' }); check('el Mentor Académico no califica (403)', ...st(r, 403))
+  r = await put(`/actividades/${actUe2.id_actividades}/desempeno`, mUe86, { desempeno: 'A' }); check('un Mentor de UE de otra asignación → 403', ...st(r, 403))
+  r = await put(`/actividades/${actUe2.id_actividades}/desempeno`, mUe85, { desempeno: 'A' })
+  check('calificar asignatura UE 200 y la evaluación del parcial pasa a EN_REVISION', r.status === 200 && r.json?.desempeno === 'A' &&
+    (await db.one('SELECT estatus_evaluacion FROM rel_formato_asignacion WHERE id_rel = $1', [relN2])).estatus_evaluacion === 'EN_REVISION', r.txt)
+  r = await get(`/asignaciones/${asigNuevo.id_asignacion}/evaluacion/2`, mUe85); check('todas_calificadas solo cuenta las UE', r.json?.todas_calificadas === true)
+
+  r = await put(`/formatos/${relN2}/retroalimentacion`, mUe85, { retroalimentacion: 'Buen avance' }); check('retroalimentación del parcial 2 200', ...st(r, 200))
+  r = await post(`/formatos/${relN2}/cerrar-evaluacion`, mUe85)
+  check('cerrar el parcial 2 con el 1 abierto → 409 (§9.3: en orden)', r.status === 409 && /parcial 1/.test(r.json?.error ?? ''), r.txt)
+  r = await put(`/formatos/${relK}/retroalimentacion`, mUe85, { retroalimentacion: 'x' }); check('retroalimentación en un formato que no es Ñ → 400', ...st(r, 400))
+  r = await post(`/formatos/${relN1}/cerrar-evaluacion`, mUe85); check('cerrar sin retroalimentación → 422', ...st(r, 422))
+  r = await put(`/formatos/${relN1}/retroalimentacion`, mUe85, { retroalimentacion: 'Cumple lo esperado' }); check('retroalimentación del parcial 1 200', ...st(r, 200))
+  r = await post(`/formatos/${relN1}/cerrar-evaluacion`, mUe85); check('cerrar el parcial 1 200: EVALUADO', r.status === 200 && r.json?.estatus_evaluacion === 'EVALUADO' && r.json?.fecha_evaluacion, r.txt)
+  r = await put(`/actividades/${actP1}/desempeno`, mUe85, { desempeno: 'R' }); check('parcial cerrado: ya no se vuelve a calificar (409)', ...st(r, 409))
+  r = await put(`/formatos/${relN1}/retroalimentacion`, mUe85, { retroalimentacion: 'cambio' }); check('ni se cambia su retroalimentación (409)', ...st(r, 409))
+  r = await post(`/formatos/${relN1}/cerrar-evaluacion`, mUe85); check('cerrarlo otra vez → 409', ...st(r, 409))
+  r = await post(`/formatos/${relN2}/cerrar-evaluacion`, mUe85); check('cerrar el parcial 2 200 (la actividad IE sin calificar no lo impide)', r.status === 200 && r.json?.estatus_evaluacion === 'EVALUADO', r.txt)
+
+  r = await get(`/asignaciones/${asigNuevo.id_asignacion}/cierre-o`, mUe85)
+  check('cierre O antes del parcial 3: no se puede cerrar; solo asignaturas UE y aparte las IE', r.status === 200 && r.json?.puede_cerrar === false && r.json?.parciales_evaluados === 2 &&
+    r.json?.asignaturas?.map((a) => a.id_asignatura).join() === String(mat1.id_asignatura) && r.json?.asignaturas_ie?.[0]?.id_asignatura === mat2.id_asignatura, r.txt.slice(0, 300))
+  r = await put(`/asignaciones/${asigNuevo.id_asignacion}/cierre-o`, mUe85, { calificaciones: [{ id_asignatura: mat1.id_asignatura, codigo: 'A' }] }); check('cierre O con parciales pendientes → 409', ...st(r, 409))
+
+  const actUe3 = (await act({ parcial: 3, id_asignatura: mat1.id_asignatura, descripcion_actividad: 'Pruebas e implantación' })).json
+  await post(`/formatos/${relN3}/enviar`, nuevo)
+  await put(`/actividades/${actUe3.id_actividades}/desempeno`, mUe85, { desempeno: 'B' })
+  await put(`/formatos/${relN3}/retroalimentacion`, mUe85, { retroalimentacion: 'Cierre adecuado' })
+  r = await post(`/formatos/${relN3}/cerrar-evaluacion`, mUe85); check('cerrar el parcial 3 200', ...st(r, 200))
+  r = await get(`/asignaciones/${asigNuevo.id_asignacion}/cierre-o`, mUe85)
+  const sug = r.json?.asignaturas?.[0]
+  check('cierre O: promedio de los parciales (10, 9, 8 → 9) y nivel sugerido A', r.json?.puede_cerrar === true && sug?.promedio === 9 && sug?.codigo_sugerido === 'A' && sug?.parciales_con_calificacion === 3, r.txt.slice(0, 300))
+  r = await put(`/asignaciones/${asigNuevo.id_asignacion}/cierre-o`, mUe85, { calificaciones: [] }); check('cierre O sin la calificación de una asignatura UE → 400', ...st(r, 400))
+  r = await put(`/asignaciones/${asigNuevo.id_asignacion}/cierre-o`, mUe85, { calificaciones: [{ id_asignatura: mat1.id_asignatura, codigo: 'XX' }] }); check('código inválido → 400', ...st(r, 400))
+  r = await put(`/asignaciones/${asigNuevo.id_asignacion}/cierre-o`, mAca83, { calificaciones: [{ id_asignatura: mat1.id_asignatura, codigo: 'A' }] }); check('el Mentor Académico no cierra (403)', ...st(r, 403))
+  r = await put(`/asignaciones/${asigNuevo.id_asignacion}/cierre-o`, mUe85, { calificaciones: [{ id_asignatura: mat1.id_asignatura, codigo: 'A' }], retroalimentacion_final: 'Excelente estancia' })
+  check('cierre O 200: calificación final con su valor numérico, EVALUADO', r.status === 200 && r.json?.estatus_evaluacion === 'EVALUADO' &&
+    r.json?.contenido?.calificaciones?.[mat1.id_asignatura]?.valor === 9 && r.json?.contenido?.retroalimentacion_final === 'Excelente estancia', r.txt.slice(0, 300))
+  r = await put(`/asignaciones/${asigNuevo.id_asignacion}/cierre-o`, mUe85, { calificaciones: [{ id_asignatura: mat1.id_asignatura, codigo: 'E' }] }); check('cierre O ya capturado → 409', ...st(r, 409))
+  r = await put(`/formatos/${relO}`, nuevo, { contenido: { a: 1 } }); check('el alumno ya no edita el O evaluado (409)', ...st(r, 409))
+  r = await get(`/enlace/asignaciones/${asigNuevo.id_asignacion}/bitacora`, enlace)
+  const evs = r.json?.map((x) => x.evento) ?? []
+  check('bitácora: 3 parciales cerrados y el cierre del cuatrimestre', evs.filter((e) => e === 'EVALUACION_CERRADA').length === 3 && evs.includes('CIERRE_CUATRIMESTRE'), evs.join())
+  check('bitácora de actividades: altas, ediciones, calificaciones y bajas', (await db.one(
+    `SELECT COUNT(DISTINCT evento)::int AS n FROM bitacora_actividades WHERE evento IN ('ACTIVIDAD_CREADA','ACTIVIDAD_EDITADA','ACTIVIDAD_CALIFICADA','ACTIVIDAD_ELIMINADA')`)).n === 4)
+
   await new Promise((res) => falso.close(res))
   cuentas.set(80, activa('ENLACE_DUAL', []))
   r = await get('/sesion', token(80)); check('personal caído y sin caché → 503 (no se acepta a ciegas)', ...st(r, 503))
@@ -609,10 +716,12 @@ try {
   falso.close()
   if (empresasCreadas.length) {
     const asigs = `SELECT id_asignacion FROM asignacion WHERE id_empresa = ANY($1)`
-    for (const tabla of ['actividades', 'bitacora_asignacion', 'rel_formato_asignacion', 'rel_asignacion_asignatura']) {
+    await db.query(`DELETE FROM bitacora_actividades WHERE id_actividades IN (SELECT id_actividades FROM actividades WHERE id_asignacion IN (${asigs}))`, [empresasCreadas])
+    for (const tabla of ['actividades', 'puesto', 'bitacora_asignacion', 'rel_formato_asignacion', 'rel_asignacion_asignatura']) {
       await db.query(`DELETE FROM ${tabla} WHERE id_asignacion IN (${asigs})`, [empresasCreadas])
     }
     await db.query('DELETE FROM asignacion WHERE id_empresa = ANY($1)', [empresasCreadas])
+    await db.query('DELETE FROM bitacora_actividades WHERE id_actividades IS NULL AND id_cat_user = ANY($1)', [PERSONAS_PRUEBA])
     await db.query('DELETE FROM solicitud_interes WHERE id_empresa = ANY($1)', [empresasCreadas])
     await db.query('DELETE FROM iniciativa_empresa WHERE id_empresa = ANY($1)', [empresasCreadas])
     await db.query('DELETE FROM empresa WHERE id_empresa = ANY($1)', [empresasCreadas])

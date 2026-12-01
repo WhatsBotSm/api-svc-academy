@@ -88,4 +88,24 @@ router.post('/formatos/:id/enviar', ...alumno, middlewares.requierePermiso('form
 router.put('/formatos/:id/revisar', ...enlace, middlewares.requierePermiso('formatos:revisar'), controllers.expediente.revisarFormato)
 router.get('/revision', ...enlace, middlewares.requierePermiso('formatos:revisar'), controllers.expediente.colaRevision)
 
+// Actividades del reporte Ñ y puestos del formato M (alumno)
+const actividadesAlumno = [...alumno, middlewares.requierePermiso('actividades:gestionar_propias')]
+const puestosAlumno = [...alumno, middlewares.requierePermiso('puestos:gestionar_propios')]
+router.get('/asignaciones/:id/actividades', ...sesion, controllers.expediente.listarActividades)
+router.post('/asignaciones/:id/actividades', ...actividadesAlumno, controllers.expediente.crearActividad)
+router.put('/actividades/:id', ...actividadesAlumno, controllers.expediente.actualizarActividad)
+router.delete('/actividades/:id', ...actividadesAlumno, controllers.expediente.eliminarActividad)
+router.post('/asignaciones/:id/puestos', ...puestosAlumno, controllers.expediente.crearPuesto)
+router.put('/puestos/:id', ...puestosAlumno, controllers.expediente.actualizarPuesto)
+router.delete('/puestos/:id', ...puestosAlumno, controllers.expediente.eliminarPuesto)
+
+// Evaluación por parcial y cierre del cuatrimestre (Mentor de UE; la consulta la ve quien tenga relación)
+const mentorUe = [middlewares.verificaToken, middlewares.requiereRol('MENTOR_UE'), middlewares.requierePermiso('evaluacion:calificar')]
+router.get('/asignaciones/:id/evaluacion/:parcial', ...sesion, controllers.expediente.evaluacionDeParcial)
+router.put('/actividades/:id/desempeno', ...mentorUe, controllers.expediente.calificarActividad)
+router.put('/formatos/:id/retroalimentacion', ...mentorUe, controllers.expediente.retroalimentar)
+router.post('/formatos/:id/cerrar-evaluacion', ...mentorUe, controllers.expediente.cerrarParcial)
+router.get('/asignaciones/:id/cierre-o', ...sesion, controllers.expediente.datosCierreO)
+router.put('/asignaciones/:id/cierre-o', ...mentorUe, controllers.expediente.guardarCierreO)
+
 export default router

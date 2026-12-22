@@ -3,7 +3,8 @@ import * as alumnoDao from '../dao/alumno.js'
 import * as programasDao from '../dao/programas.js'
 import { resolver } from '../funciones/personal/clientePersonal.js'
 import { HttpError } from '../funciones/utilerias/httpError.js'
-import { validarCuatrimestrePorPlan, validarPerfilAlumno } from '../funciones/validaciones/alumnos.js'
+import { validarCambioPrograma, validarCuatrimestrePorPlan, validarPerfilAlumno } from '../funciones/validaciones/alumnos.js'
+import { validarId } from '../funciones/validaciones/comunes.js'
 import { resolverNombres } from './personas.js'
 
 const MENSAJES_DUPLICADO = {
@@ -49,8 +50,9 @@ export async function crearMiPerfil(user, body, idTrackingReq) {
   return crearPerfil(user.id_persona, validarPerfilAlumno(body), idTrackingReq)
 }
 
-// PUT /alumno/perfil: el alumno modifica su carrera y su cuatrimestre actual. La carrera no cambia
-// mientras tenga una asignación activa (su estancia, formatos y asignaturas dependen de ella).
+// PUT /alumno/perfil: el alumno modifica su carrera y su cuatrimestre actual. No puede cambiar de plan de
+// estudios (2020 / 2024): eso solo lo hace el Enlace, dejando la razón (PUT /enlace/alumnos/:id/programa).
+// La carrera no cambia mientras tenga una asignación activa (su estancia, formatos y asignaturas dependen de ella).
 export async function actualizarMiPerfil(user, body) {
   if (!user.id_alumno) throw new HttpError(404, 'Aún no tienes perfil académico')
   const d = validarPerfilAlumno(body)
@@ -59,12 +61,45 @@ export async function actualizarMiPerfil(user, body) {
   validarCuatrimestrePorPlan(d.cuatrimestre_actual, programa.version)
 
   const actual = await alumnoDao.obtenerPerfil(user.id_alumno)
+  if (String(programa.version ?? '') !== String(actual.version ?? '')) {
+    throw new HttpError(403, 'No puedes cambiar tu plan de estudios; solicítalo al Enlace de Educación Dual')
+  }
   if (actual.asignado && actual.id_cat_programa_educativo !== d.id_programa) {
     throw new HttpError(409, 'No puedes cambiar de carrera mientras tienes una estancia activa; acude con el Enlace de Educación Dual')
   }
   await alumnoDao.actualizarAcademico(user.id_alumno, d)
   return alumnoDao.obtenerPerfil(user.id_alumno)
 }
+
+// PUT /enlace/alumnos/:id/programa: el Enlace cambia la carrera y/o el plan del alumno. La razón es
+// obligatoria y el cambio queda en bitacora_cambio_programa. No se cambia con una estancia activa.
+export async function cambiarProgramaPorEnlace(idTexto, body, user) {
+  const idAlumno = validarId(idTexto, 'id_alumno')
+  const d = validarCambioPrograma(body)
+  const actual = await alumnoDao.obtenerPerfil(idAlumno)
+  if (!actual) throw new HttpError(404, 'Alumno no encontrado')
+  if (actual.asignado) throw new HttpError(409, 'El alumno tiene una estancia activa: finalízala o cancélala antes de cambiar su programa')
+  const programa = await programasDao.buscarActivo(d.id_programa)
+  if (!programa) throw new HttpError(400, 'Programa educativo inválido')
+  validarCuatrimestrePorPlan(d.cuatrimestre_actual, programa.version)
+  if (actual.id_cat_programa_educativo === d.id_programa && actual.cuatrimestre_actual === d.cuatrimestre_actual) {
+    throw new HttpError(400, 'No hay cambios que registrar')
+  }
+
+  await db.tx(async (t) => {
+    await alumnoDao.actualizarAcademico(idAlumno, d, t)
+    await alumnoDao.registrarCambioPrograma({
+      id_alumno: idAlumno, id_programa_anterior: actual.id_cat_programa_educativo, id_programa_nuevo: d.id_programa,
+      cuatrimestre_anterior: actual.cuatrimestre_actual, cuatrimestre_nuevo: d.cuatrimestre_actual,
+      razon: d.razon, id_cat_user: user.id_cat_user,
+    }, t)
+  })
+  const [perfil, cambios] = await Promise.all([alumnoDao.obtenerPerfil(idAlumno), alumnoDao.cambiosPrograma(idAlumno)])
+  return { perfil, cambios }
+}
+
+// GET /enlace/alumnos/:id/cambios-programa
+export const cambiosProgramaDe = (idTexto) => alumnoDao.cambiosPrograma(validarId(idTexto, 'id_alumno'))
 
 // POST /enlace/alumnos: el Enlace completa el perfil de una cuenta de alumno que dio de alta en personal.
 export async function crearPerfilDe(body, idTrackingReq) {

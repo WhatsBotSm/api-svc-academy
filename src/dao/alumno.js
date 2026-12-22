@@ -42,6 +42,29 @@ export const actualizarAcademico = (idAlumno, { id_programa, cuatrimestre_actual
     [id_programa, cuatrimestre_actual, idAlumno],
   )
 
+// Bitácora de cambios de programa hechos por el Enlace (migración 003)
+export const registrarCambioPrograma = (c, x = db) =>
+  x.query(
+    `INSERT INTO bitacora_cambio_programa
+       (id_alumno, id_programa_anterior, id_programa_nuevo, cuatrimestre_anterior, cuatrimestre_nuevo, razon, id_cat_user)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    [c.id_alumno, c.id_programa_anterior, c.id_programa_nuevo, c.cuatrimestre_anterior, c.cuatrimestre_nuevo, c.razon, c.id_cat_user],
+  )
+
+export const cambiosPrograma = (idAlumno, x = db) =>
+  x.all(
+    `SELECT b.id_bitacora_cambio_programa, b.fecha, b.razon, b.id_cat_user,
+            b.cuatrimestre_anterior, b.cuatrimestre_nuevo,
+            pa.nombre_carrera AS carrera_anterior, pa."version" AS version_anterior,
+            pn.nombre_carrera AS carrera_nueva, pn."version" AS version_nueva
+       FROM bitacora_cambio_programa b
+       JOIN cat_programa_educativo pa ON pa.id_cat_programa_educativo = b.id_programa_anterior
+       JOIN cat_programa_educativo pn ON pn.id_cat_programa_educativo = b.id_programa_nuevo
+      WHERE b.id_alumno = $1
+      ORDER BY b.fecha DESC, b.id_bitacora_cambio_programa DESC`,
+    [idAlumno],
+  )
+
 const SIN_ASIGNACION_ACTIVA = `al.estatus = 'ACTIVO'
   AND NOT EXISTS (SELECT 1 FROM asignacion a WHERE a.id_alumno = al.id_alumno AND a.estatus = 'ACTIVA')`
 

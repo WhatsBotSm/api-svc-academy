@@ -67,6 +67,21 @@ export const listarTodas = (estatus, x = db) =>
     estatus ? [estatus] : [],
   )
 
+// Origen: GET /enlace/solicitudes/:id (detalle con la unidad económica y la iniciativa)
+export const detalle = (id, x = db) =>
+  x.one(
+    `SELECT s.*, al.id_persona,
+            e.razon_social AS empresa, e.direccion AS empresa_direccion, e.telefono AS empresa_telefono,
+            e.horarios AS empresa_horarios, e.apoyos AS empresa_apoyos,
+            ini.nombre_proyecto, ini.descripcion AS iniciativa_descripcion
+       FROM solicitud_interes s
+       JOIN alumno al ON al.id_alumno = s.id_alumno
+       JOIN empresa e ON e.id_empresa = s.id_empresa
+       LEFT JOIN iniciativa_empresa ini ON ini.id_iniciativa_empresa = s.id_iniciativa_empresa
+      WHERE s.id_solicitud = $1`,
+    [id],
+  )
+
 export const buscarPorId = (id, x = db) =>
   x.one(`SELECT id_solicitud, id_alumno, estatus FROM solicitud_interes WHERE id_solicitud = $1`, [id])
 

@@ -65,7 +65,7 @@ export async function actualizarMiPerfil(user, body) {
     throw new HttpError(403, 'No puedes cambiar tu plan de estudios; solicítalo al Enlace de Educación Dual')
   }
   if (actual.asignado && actual.id_cat_programa_educativo !== d.id_programa) {
-    throw new HttpError(409, 'No puedes cambiar de carrera mientras tienes una estancia activa; acude con el Enlace de Educación Dual')
+    throw new HttpError(409, 'No puedes cambiar de programa educativo mientras tienes una estancia activa; acude con el Enlace de Educación Dual')
   }
   await alumnoDao.actualizarAcademico(user.id_alumno, d)
   return alumnoDao.obtenerPerfil(user.id_alumno)

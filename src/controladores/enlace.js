@@ -45,9 +45,4 @@ export const quitarEvaluacionIngreso = asyncH(async (req, res) =>
 // Unidades económicas e iniciativas
 export const listarEmpresas = asyncH(async (_req, res) => res.json(await empresas.listarEmpresas()))
 export const crearEmpresa = asyncH(async (req, res) => res.status(201).json(await empresas.crearEmpresa(req.body)))
-export const actualizarEmpresa = asyncH(async (req, res) => res.json(await empresas.actualizarEmpresa(req.params.id, req.body)))
-export const crearIniciativa = asyncH(async (req, res) =>
-  res.status(201).json(await empresas.crearIniciativa(req.params.id, req.body)))
-export const actualizarIniciativa = asyncH(async (req, res) =>
-  res.json(await empresas.actualizarIniciativa(req.params.id, req.body)))
-export const eliminarIniciativa = asyncH(async (req, res) => res.json(await empresas.eliminarIniciativa(req.params.id)))
+export const cambiarEstatusEmpresa = asyncH(async (req, res) => res.json(await empresas.cambiarEstatusEmpresa(req.params.id, req.body)))

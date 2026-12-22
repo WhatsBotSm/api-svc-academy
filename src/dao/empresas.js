@@ -5,6 +5,13 @@ export const listar = (x = db) => x.all(`SELECT * FROM empresa ORDER BY razon_so
 export const listarIniciativas = (x = db) => x.all(`SELECT * FROM iniciativa_empresa ORDER BY nombre_proyecto`)
 
 export const existe = (id, x = db) => x.one(`SELECT id_empresa FROM empresa WHERE id_empresa = $1`, [id])
+export const buscar = (id, x = db) => x.one(`SELECT * FROM empresa WHERE id_empresa = $1`, [id])
+export const iniciativasDe = (idEmpresa, x = db) =>
+  x.all(`SELECT * FROM iniciativa_empresa WHERE id_empresa = $1 ORDER BY nombre_proyecto`, [idEmpresa])
+
+// PUT /enlace/empresas/:id/estatus
+export const cambiarActivo = (id, activo, x = db) =>
+  x.one(`UPDATE empresa SET activo = $1 WHERE id_empresa = $2 RETURNING *`, [activo, id])
 
 // Origen: POST /enlace/empresas. Al crearla todo el cupo está libre (cupo_actual = cupo_total_alumno).
 export const crear = (e, x = db) =>
@@ -38,27 +45,27 @@ export const crearIniciativa = (idEmpresa, i, x = db) =>
     [i.nombre_proyecto, i.descripcion, i.cupo_por_iniciativa, i.objetivo_proyecto, i.duracion, i.fecha_inicio, i.fecha_fin, idEmpresa],
   )
 
-// Origen: PUT /enlace/iniciativas/:id
-export const actualizarIniciativa = (id, i, x = db) =>
+// PUT /mentor-ue/iniciativas/:id (solo iniciativas de la empresa del Mentor de UE)
+export const actualizarIniciativa = (id, idEmpresa, i, x = db) =>
   x.one(
     `UPDATE iniciativa_empresa SET nombre_proyecto = $1, descripcion = $2, cupo_por_iniciativa = $3,
             objetivo_proyecto = $4, duracion = $5, fecha_inicio = $6, fecha_fin = $7
-      WHERE id_iniciativa_empresa = $8 RETURNING *`,
-    [i.nombre_proyecto, i.descripcion, i.cupo_por_iniciativa, i.objetivo_proyecto, i.duracion, i.fecha_inicio, i.fecha_fin, id],
+      WHERE id_iniciativa_empresa = $8 AND id_empresa = $9 RETURNING *`,
+    [i.nombre_proyecto, i.descripcion, i.cupo_por_iniciativa, i.objetivo_proyecto, i.duracion, i.fecha_inicio, i.fecha_fin, id, idEmpresa],
   )
 
-// Origen: DELETE /enlace/iniciativas/:id. Solo se borra si nunca se usó en una asignación
+// DELETE /mentor-ue/iniciativas/:id. Solo se borra si nunca se usó en una asignación
 // (el NOT EXISTS va en el mismo DELETE para no depender de una consulta previa).
-export const eliminarIniciativaSinUso = (id, x = db) =>
+export const eliminarIniciativaSinUso = (id, idEmpresa, x = db) =>
   x.one(
-    `DELETE FROM iniciativa_empresa i WHERE i.id_iniciativa_empresa = $1
+    `DELETE FROM iniciativa_empresa i WHERE i.id_iniciativa_empresa = $1 AND i.id_empresa = $2
         AND NOT EXISTS (SELECT 1 FROM asignacion a WHERE a.id_iniciativa_empresa = i.id_iniciativa_empresa)
      RETURNING id_iniciativa_empresa`,
-    [id],
+    [id, idEmpresa],
   )
 
-export const existeIniciativa = (id, x = db) =>
-  x.one(`SELECT id_iniciativa_empresa FROM iniciativa_empresa WHERE id_iniciativa_empresa = $1`, [id])
+export const existeIniciativa = (id, idEmpresa, x = db) =>
+  x.one(`SELECT id_iniciativa_empresa FROM iniciativa_empresa WHERE id_iniciativa_empresa = $1 AND id_empresa = $2`, [id, idEmpresa])
 
 // Origen: GET /alumno/catalogo. Solo empresas activas.
 export const listarActivas = (x = db) =>

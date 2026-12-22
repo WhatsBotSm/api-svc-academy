@@ -7,6 +7,7 @@ import { obtenerPersonalDual } from '../funciones/personal/clientePersonal.js'
 import { HttpError } from '../funciones/utilerias/httpError.js'
 import { validarId } from '../funciones/validaciones/comunes.js'
 import { validarAsignacion, validarEstatusAsignacion, validarMentores } from '../funciones/validaciones/asignaciones.js'
+import { exigirPuedeContinuar } from './evaluacionesIngreso.js'
 import { resolverNombres } from './personas.js'
 
 const CLAVES_FORMATO = ['K', 'L', 'M', 'N', 'O'] // N = Ñ (Reporte de actividades, uno por parcial)
@@ -75,6 +76,8 @@ export async function crearAsignacion(user, body, idTrackingReq) {
   const d = validarAsignacion(body)
   if (d.id_mentor_ue) await validarMentor(d.id_mentor_ue, 'MENTOR_UE', d.id_empresa, idTrackingReq)
   if (d.id_personal_dual) await validarMentor(d.id_personal_dual, 'MENTOR_ACADEMICO', null, idTrackingReq)
+  // Solo se asigna a un alumno apto: con todas sus evaluaciones de ingreso registradas, sin NA y con promedio suficiente
+  await exigirPuedeContinuar(d.id_alumno, { exigirApto: true })
 
   return db.tx(async (t) => {
     const alumno = await asignacionesDao.bloquearAlumno(d.id_alumno, t)

@@ -37,6 +37,9 @@ router.get('/enlace/dashboard', ...enlace, middlewares.requierePermiso('dashboar
 router.get('/enlace/alumnos', ...gestionPersonas, controllers.enlace.listarAlumnos)
 router.post('/enlace/alumnos', ...gestionPersonas, controllers.enlace.crearAlumno)
 router.get('/enlace/alumnos-sin-asignar', ...enlace, middlewares.requierePermiso('asignaciones:gestionar'), controllers.enlace.alumnosSinAsignar)
+// Cambio de carrera / plan del alumno: solo el Enlace, con razón obligatoria (bitácora, migración 003)
+router.put('/enlace/alumnos/:id/programa', ...gestionPersonas, controllers.enlace.cambiarProgramaAlumno)
+router.get('/enlace/alumnos/:id/cambios-programa', ...gestionPersonas, controllers.enlace.cambiosProgramaAlumno)
 
 // Enlace dual: solicitudes de interés
 router.get('/enlace/solicitudes', ...enlace, middlewares.requierePermiso('solicitudes:gestionar'), controllers.enlace.listarSolicitudes)

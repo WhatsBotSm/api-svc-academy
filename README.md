@@ -29,6 +29,7 @@ Las migraciones están en `db/migraciones/` y se aplican en orden, a mano, despu
 ```bash
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migraciones/001_bloque_a_defaults_y_contenido.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migraciones/002_asignatura_ambito_evaluacion.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migraciones/003_evaluacion_ingreso.sql
 ```
 
 Cada archivo trae en su encabezado las consultas de comprobación que deben devolver 0 filas antes de aplicarlo.
@@ -37,6 +38,7 @@ Cada archivo trae en su encabezado las consultas de comprobación que deben devo
 |---|---|
 | 001 | Bloque A: `contenido` a jsonb, defaults de estatus y UNIQUE de formatos por asignación |
 | 002 | `asignatura.ambito_evaluacion` (`IE` / `UE`, Anexo C): quién evalúa cada asignatura. Las existentes quedan sin clasificar y el Enlace debe clasificarlas; mientras tanto el Mentor de UE no las califica |
+| 003 | Tabla `evaluacion_ingreso`: las cinco evaluaciones de ingreso del alumno (psicométrico, inglés, entrevista, razonamiento lógico-matemático, recursos informáticos) que el Enlace califica con la escala 2020/2024 de `cat_escala`. Sin fila = pendiente; SE cuenta como registrada. Cualquier NA = no apto; con todas registradas el promedio debe alcanzar SA (2020) o R (2024). Un alumno no apto no puede pasar su solicitud a EN_PROCESO/ACEPTADA, ni enviar solicitudes, ni ser asignado (para aceptar o asignar debe ser apto). Tabla `bitacora_cambio_programa`: el alumno no cambia su plan; solo el Enlace, con razón obligatoria. **Aplicada en el servidor el 2026-12-22** |
 
 ## Estructura
 

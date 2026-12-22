@@ -9,6 +9,9 @@ export const AMBITOS_EVALUACION = ['IE', 'UE']
 
 const textoONumero = (v) => (typeof v === 'number' && Number.isFinite(v) ? String(v) : opcional(v))
 
+// Duración (en cuatrimestres) que exige cada versión del programa educativo
+export const DURACION_POR_VERSION = { 2020: 5, 2024: 8 }
+
 // POST /enlace/programas y PUT /enlace/programas/:id
 export function validarPrograma(b = {}) {
   const d = {
@@ -19,9 +22,14 @@ export function validarPrograma(b = {}) {
     activo: validarBooleanoOpcional(b.activo, 'Activo'),
   }
   if (!d.division || !d.nombre_carrera || !d.duracion || !VERSIONES_PROGRAMA.includes(d.version)) {
-    throw new HttpError(400, 'Datos del programa incompletos (división, carrera, duración y versión 2020 o 2024)')
+    throw new HttpError(400, 'Datos del programa incompletos (división académica, programa educativo, duración y versión 2020 o 2024)')
   }
-  validarLargos([['La división', d.division, 150], ['El nombre de la carrera', d.nombre_carrera, 200], ['La duración', d.duracion, 50]])
+  validarLargos([['La división académica', d.division, 150], ['El nombre del programa educativo', d.nombre_carrera, 200]])
+  const esperada = DURACION_POR_VERSION[d.version]
+  if (Number(d.duracion) !== esperada) {
+    throw new HttpError(400, `La duración de un programa versión ${d.version} debe ser de ${esperada} cuatrimestres`)
+  }
+  d.duracion = String(esperada)
   return d
 }
 

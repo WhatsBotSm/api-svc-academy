@@ -19,7 +19,7 @@ function fechaOpcional(v, nombre) {
   return v
 }
 
-// POST /enlace/empresas y PUT /enlace/empresas/:id (el PUT reemplaza todos los campos, como en el boceto)
+// PUT /mentor-ue/empresa: la Unidad Económica reemplaza todos sus datos (no su estatus activo/inactivo)
 export function validarEmpresa(b = {}) {
   const d = {
     razon_social: texto(b.razon_social),
@@ -29,7 +29,7 @@ export function validarEmpresa(b = {}) {
     apoyos: opcional(b.apoyos),
     horarios: opcional(b.horarios),
     monto: montoOpcional(b.monto),
-    activo: validarBooleanoOpcional(b.activo, 'Activo'),
+    activo: null, // solo el Enlace activa o desactiva (PUT /enlace/empresas/:id/estatus)
   }
   if (!d.razon_social) throw new HttpError(400, 'La razón social es obligatoria')
   validarLargos([
@@ -39,7 +39,23 @@ export function validarEmpresa(b = {}) {
   return d
 }
 
-// POST /enlace/empresas/:id/iniciativas y PUT /enlace/iniciativas/:id
+// POST /enlace/empresas: el Enlace solo da de alta la unidad económica (razón social) para vincular a su
+// Mentor de UE; el resto de la información y sus iniciativas los captura la propia Unidad Económica.
+export function validarAltaEmpresa(b = {}) {
+  const razon_social = texto(b.razon_social)
+  if (!razon_social) throw new HttpError(400, 'La razón social es obligatoria')
+  validarLargos([['La razón social', razon_social, 250]])
+  return { razon_social, direccion: null, telefono: null, cupo_total_alumno: 0, apoyos: null, horarios: null, monto: null, activo: true }
+}
+
+// PUT /enlace/empresas/:id/estatus
+export function validarEstatusEmpresa(b = {}) {
+  const activo = validarBooleanoOpcional(b.activo, 'Activo')
+  if (activo === null || activo === undefined) throw new HttpError(400, 'Indica si la unidad económica queda activa')
+  return activo
+}
+
+// POST /mentor-ue/iniciativas y PUT /mentor-ue/iniciativas/:id
 export function validarIniciativa(b = {}) {
   const d = {
     nombre_proyecto: texto(b.nombre_proyecto),

@@ -119,9 +119,11 @@ Tres pasos, porque los datos cruzan servicios. Comparten `seed-map.json` (por om
 | PUT | `/enlace/asignaciones/:id/estatus` | Ídem. `ACTIVA`, `FINALIZADA` o `CANCELADA`; recalcula el cupo libre |
 | GET | `/enlace/asignaciones/:id/bitacora` | Ídem. Historial de la asignación |
 | GET | `/enlace/empresas` | Enlace + `catalogos:administrar`. Unidades económicas con sus iniciativas |
-| POST / PUT | `/enlace/empresas`, `/enlace/empresas/:id` | Ídem. El PUT recalcula el cupo libre con las asignaciones activas |
-| POST | `/enlace/empresas/:id/iniciativas` | Ídem |
-| PUT / DELETE | `/enlace/iniciativas/:id` | Ídem. No se borra una iniciativa que ya tuvo asignaciones (409) |
+| POST | `/enlace/empresas` | Ídem. Solo el alta (razón social) para vincular al Mentor de UE; el resto lo captura la UE |
+| PUT | `/enlace/empresas/:id/estatus` | Ídem. Activa o desactiva la unidad económica (`{ activo }`) |
+| GET / PUT | `/mentor-ue/empresa` | Rol MENTOR_UE. Información de su propia unidad económica; el PUT recalcula el cupo libre |
+| POST | `/mentor-ue/iniciativas` | Rol MENTOR_UE. Nueva iniciativa (proyecto) de su empresa |
+| PUT / DELETE | `/mentor-ue/iniciativas/:id` | Rol MENTOR_UE, solo de su empresa. No se borra una iniciativa que ya tuvo asignaciones (409) |
 
 ### Formatos y relación con la asignación
 

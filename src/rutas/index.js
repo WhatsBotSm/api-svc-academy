@@ -37,7 +37,7 @@ router.get('/enlace/dashboard', ...enlace, middlewares.requierePermiso('dashboar
 router.get('/enlace/alumnos', ...gestionPersonas, controllers.enlace.listarAlumnos)
 router.post('/enlace/alumnos', ...gestionPersonas, controllers.enlace.crearAlumno)
 router.get('/enlace/alumnos-sin-asignar', ...enlace, middlewares.requierePermiso('asignaciones:gestionar'), controllers.enlace.alumnosSinAsignar)
-// Cambio de carrera / plan del alumno: solo el Enlace, con razón obligatoria (bitácora, migración 003)
+// Cambio de programa educativo / plan del alumno: solo el Enlace, con razón obligatoria (bitácora, migración 003)
 router.put('/enlace/alumnos/:id/programa', ...gestionPersonas, controllers.enlace.cambiarProgramaAlumno)
 router.get('/enlace/alumnos/:id/cambios-programa', ...gestionPersonas, controllers.enlace.cambiosProgramaAlumno)
 
@@ -50,13 +50,20 @@ router.put('/enlace/solicitudes/:id', ...enlace, middlewares.requierePermiso('so
 router.put('/enlace/alumnos/:id/evaluaciones-ingreso/:tipo', ...enlace, middlewares.requierePermiso('solicitudes:gestionar'), controllers.enlace.registrarEvaluacionIngreso)
 router.delete('/enlace/alumnos/:id/evaluaciones-ingreso/:tipo', ...enlace, middlewares.requierePermiso('solicitudes:gestionar'), controllers.enlace.quitarEvaluacionIngreso)
 
-// Enlace dual: unidades económicas e iniciativas
+// Enlace dual: unidades económicas. Las consulta, las da de alta (razón social) y las activa o desactiva;
+// no crea ni modifica la información de la empresa ni sus iniciativas: eso solo lo hace la Unidad Económica.
 router.get('/enlace/empresas', ...catalogos, controllers.enlace.listarEmpresas)
 router.post('/enlace/empresas', ...catalogos, controllers.enlace.crearEmpresa)
-router.put('/enlace/empresas/:id', ...catalogos, controllers.enlace.actualizarEmpresa)
-router.post('/enlace/empresas/:id/iniciativas', ...catalogos, controllers.enlace.crearIniciativa)
-router.put('/enlace/iniciativas/:id', ...catalogos, controllers.enlace.actualizarIniciativa)
-router.delete('/enlace/iniciativas/:id', ...catalogos, controllers.enlace.eliminarIniciativa)
+router.put('/enlace/empresas/:id/estatus', ...catalogos, controllers.enlace.cambiarEstatusEmpresa)
+
+// Unidad Económica (Mentor de UE): información de su empresa e iniciativas (proyectos), solo la propia
+// (id_empresa del token). Sin permiso nuevo para no tener que actualizar las cuentas ya creadas.
+const unidadEconomica = [middlewares.verificaToken, middlewares.requiereRol('MENTOR_UE')]
+router.get('/mentor-ue/empresa', ...unidadEconomica, controllers.unidadEconomica.miEmpresa)
+router.put('/mentor-ue/empresa', ...unidadEconomica, controllers.unidadEconomica.actualizarMiEmpresa)
+router.post('/mentor-ue/iniciativas', ...unidadEconomica, controllers.unidadEconomica.crearIniciativa)
+router.put('/mentor-ue/iniciativas/:id', ...unidadEconomica, controllers.unidadEconomica.actualizarIniciativa)
+router.delete('/mentor-ue/iniciativas/:id', ...unidadEconomica, controllers.unidadEconomica.eliminarIniciativa)
 
 // Enlace dual: programas educativos y asignaturas
 router.get('/enlace/programas', ...catalogos, controllers.catalogos.listarProgramas)

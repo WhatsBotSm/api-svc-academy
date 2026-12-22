@@ -402,6 +402,12 @@ try {
   const matAjena = (await db.one(`INSERT INTO asignatura (nombre, clave, id_cat_programa_educativo) VALUES ('Ajena', 'AJ-1', $1) RETURNING id_asignatura`, [idProgramaInactivo])).id_asignatura
 
   console.log('— asignaciones')
+  // La escala 2024 se necesita desde aquí: las evaluaciones de ingreso (y luego el Mentor de UE) califican con ella
+  if (!(await db.one(`SELECT 1 FROM cat_escala WHERE "version" = '2024' LIMIT 1`))) {
+    for (const [codigo, nombre, valor, orden] of [['E', 'Estratégico', 10, 1], ['A', 'Autónomo', 9, 2], ['B', 'Básico', 8, 3], ['R', 'Receptivo', 7, 4], ['NA', 'No Acreditado', 0, 5]]) {
+      escalaInsertada.push((await db.one(`INSERT INTO cat_escala ("version", codigo, nombre, valor, orden) VALUES ('2024', $1, $2, $3, $4) RETURNING id_cat_escala`, [codigo, nombre, valor, orden])).id_cat_escala)
+    }
+  }
   const emp4 = await crearEmp({ razon_social: 'Empresa cuatro (prueba)', cupo_total_alumno: 1 })
   const ini4 = await crearIni(emp4.id_empresa, { nombre_proyecto: 'Iniciativa cuatro', cupo_por_iniciativa: 1 })
   personalDual.set(85, { tipo: 'MENTOR_UE', id_empresa: emp2.id_empresa, persona: { nombre_completo: 'Mentor UE Empresa Dos', rol: 'MENTOR_UE' } })
@@ -414,6 +420,24 @@ try {
   const base = { id_alumno: idNuevo, id_empresa: emp2.id_empresa, id_iniciativa_empresa: ini2.id_iniciativa_empresa, cuatrimestre: 7, duracion_estancia_dual: 4, dias_asistencia: 'Lunes a viernes', horario: '9 a 15', ids_asignaturas: [mat1.id_asignatura, mat2.id_asignatura] }
 
   r = await post('/enlace/asignaciones', mentorUe, base); check('mentor UE no crea asignaciones (403)', ...st(r, 403))
+
+  // Solo se asigna (y se acepta la solicitud) a un alumno APTO en sus 5 evaluaciones de ingreso (plan 2024: mínimo R)
+  const TIPOS_INGRESO = ['PSICOMETRICO', 'INGLES', 'ENTREVISTA', 'RAZONAMIENTO_LOGICO_MATEMATICO', 'RECURSOS_INFORMATICOS']
+  const evaluar = async (idAlumno, codigos) => {
+    let ultima
+    for (const [i, codigo] of codigos.entries()) ultima = await put(`/enlace/alumnos/${idAlumno}/evaluaciones-ingreso/${TIPOS_INGRESO[i]}`, enlace, { codigo })
+    return ultima
+  }
+  r = await post('/enlace/asignaciones', enlace, base); check('alumno sin evaluaciones de ingreso → 409', r.status === 409 && /evaluaciones de ingreso/.test(r.json?.error ?? ''), r.txt)
+  r = await put(`/enlace/solicitudes/${sol2.id_solicitud}`, enlace, { estatus: 'ACEPTADA' }); check('aceptar la solicitud de un alumno con evaluaciones pendientes → 409', ...st(r, 409))
+  r = await put(`/enlace/alumnos/${idNuevo}/evaluaciones-ingreso/PSICOMETRICO`, enlace, { codigo: 'SA' }); check('código de otra escala (2020 en plan 2024) → 400', ...st(r, 400))
+  r = await put(`/enlace/alumnos/${idNuevo}/evaluaciones-ingreso/OTRO`, enlace, { codigo: 'B' }); check('tipo de evaluación inválido → 400', ...st(r, 400))
+  r = await evaluar(idNuevo, ['B', 'B', 'B', 'B', 'NA'])
+  check('con un NA el dictamen es NO_APTO', r.status === 200 && r.json?.dictamen?.estatus === 'NO_APTO', r.txt)
+  r = await post('/enlace/asignaciones', enlace, base); check('alumno no apto → 409', r.status === 409 && /no es apto/.test(r.json?.error ?? ''), r.txt)
+  r = await put(`/enlace/alumnos/${idNuevo}/evaluaciones-ingreso/RECURSOS_INFORMATICOS`, enlace, { codigo: 'R' })
+  check('corregir el NA a R: APTO con promedio 7.8', r.status === 200 && r.json?.dictamen?.estatus === 'APTO' && Number(r.json?.resumen?.promedio) === 7.8, r.txt)
+  r = await evaluar(idOtro, ['A', 'A', 'A', 'A', 'A']); check('el segundo alumno también queda APTO', r.json?.dictamen?.estatus === 'APTO', r.txt)
   r = await post('/enlace/asignaciones', enlace, { ...base, ids_asignaturas: [] }); check('sin materias → 400', ...st(r, 400))
   r = await post('/enlace/asignaciones', enlace, { ...base, cuatrimestre: 0 }); check('cuatrimestre 0 → 400', ...st(r, 400))
   r = await post('/enlace/asignaciones', enlace, { ...base, id_alumno: 999999 }); check('alumno inexistente → 404', ...st(r, 404))
@@ -544,11 +568,6 @@ try {
   r = await get('/enlace/planeacion', mentorUe); check('mentor UE no administra la planeación (403)', ...st(r, 403))
 
   console.log('— expediente: relación con la asignación')
-  if (!(await db.one(`SELECT 1 FROM cat_escala WHERE "version" = '2024' LIMIT 1`))) {
-    for (const [codigo, nombre, valor, orden] of [['E', 'Estratégico', 10, 1], ['A', 'Autónomo', 9, 2], ['B', 'Básico', 8, 3], ['R', 'Receptivo', 7, 4], ['NA', 'No Acreditado', 0, 5]]) {
-      escalaInsertada.push((await db.one(`INSERT INTO cat_escala ("version", codigo, nombre, valor, orden) VALUES ('2024', $1, $2, $3, $4) RETURNING id_cat_escala`, [codigo, nombre, valor, orden])).id_cat_escala)
-    }
-  }
   const mentorToken = (sub, rol, idPd) => {
     cuentas.set(sub, activa(rol, PERMISOS[rol]))
     return firmar({ id_persona: sub, rol, permisos: [], id_personal_dual: idPd, id_empresa: null }, { subject: String(sub) })
@@ -761,6 +780,8 @@ try {
     await db.query('DELETE FROM iniciativa_empresa WHERE id_empresa = ANY($1)', [empresasCreadas])
     await db.query('DELETE FROM empresa WHERE id_empresa = ANY($1)', [empresasCreadas])
   }
+  await db.query('DELETE FROM evaluacion_ingreso WHERE id_alumno IN (SELECT id_alumno FROM alumno WHERE id_persona = ANY($1))', [PERSONAS_PRUEBA])
+  await db.query('DELETE FROM bitacora_cambio_programa WHERE id_alumno IN (SELECT id_alumno FROM alumno WHERE id_persona = ANY($1))', [PERSONAS_PRUEBA])
   await db.query('DELETE FROM alumno WHERE id_persona = ANY($1)', [PERSONAS_PRUEBA])
   const programas = [idPrograma, idProgramaInactivo, ...programasCreados].filter(Boolean)
   const asigsDe = 'SELECT id_asignatura FROM asignatura WHERE id_cat_programa_educativo = ANY($1)'

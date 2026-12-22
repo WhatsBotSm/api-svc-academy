@@ -76,13 +76,14 @@ export async function crearAsignacion(user, body, idTrackingReq) {
   const d = validarAsignacion(body)
   if (d.id_mentor_ue) await validarMentor(d.id_mentor_ue, 'MENTOR_UE', d.id_empresa, idTrackingReq)
   if (d.id_personal_dual) await validarMentor(d.id_personal_dual, 'MENTOR_ACADEMICO', null, idTrackingReq)
-  // Solo se asigna a un alumno apto: con todas sus evaluaciones de ingreso registradas, sin NA y con promedio suficiente
-  await exigirPuedeContinuar(d.id_alumno, { exigirApto: true })
 
   return db.tx(async (t) => {
     const alumno = await asignacionesDao.bloquearAlumno(d.id_alumno, t)
     if (!alumno) throw new HttpError(404, 'Alumno no encontrado')
     if (alumno.estatus !== 'ACTIVO') throw new HttpError(409, 'El alumno no está activo')
+    // Solo se asigna a un alumno apto: con todas sus evaluaciones de ingreso registradas, sin NA y con promedio
+    // suficiente. Va después de buscar al alumno para que uno inexistente responda 404 y no 409.
+    await exigirPuedeContinuar(d.id_alumno, { exigirApto: true })
     if (await asignacionesDao.activaDeAlumno(d.id_alumno, t)) throw new HttpError(409, 'El alumno ya tiene una asignación activa')
     if (await asignacionesDao.vigenteEnCuatrimestre(d.id_alumno, d.cuatrimestre, t)) {
       throw new HttpError(409, 'El alumno ya tiene una asignación en ese cuatrimestre')
@@ -162,6 +163,9 @@ export async function cambiarEstatus(user, idTexto, body = {}) {
 
     if (estatus === 'ACTIVA') {
       if (alumno.estatus !== 'ACTIVO') throw new HttpError(409, 'El alumno no está activo')
+    // Solo se asigna a un alumno apto: con todas sus evaluaciones de ingreso registradas, sin NA y con promedio
+    // suficiente. Va después de buscar al alumno para que uno inexistente responda 404 y no 409.
+    await exigirPuedeContinuar(d.id_alumno, { exigirApto: true })
       if (await asignacionesDao.otraActivaDeAlumno(a.id_alumno, id, t)) throw new HttpError(409, 'El alumno ya tiene otra asignación activa')
       if (!empresa.activo || empresa.cupo_actual <= 0) throw new HttpError(409, 'Sin cupo para reactivar')
       if (a.id_iniciativa_empresa) {

@@ -1,0 +1,62 @@
+import { HttpError } from '../utilerias/httpError.js'
+import { opcional, texto, validarBooleanoOpcional, validarEntero, validarLargos } from './comunes.js'
+
+const REGEX_FECHA = /^\d{4}-\d{2}-\d{2}$/
+
+function montoOpcional(v) {
+  if (v === undefined || v === null || v === '') return null
+  const n = typeof v === 'string' ? Number(v) : v
+  if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n >= 1e10) throw new HttpError(400, 'Monto inválido')
+  return Math.round(n * 100) / 100
+}
+
+function fechaOpcional(v, nombre) {
+  if (v === undefined || v === null || v === '') return null
+  // Ida y vuelta por Date: Date.parse acepta '2026-02-30' y lo recorre al 2 de marzo
+  const valida = typeof v === 'string' && REGEX_FECHA.test(v) && !Number.isNaN(Date.parse(v)) &&
+    new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v
+  if (!valida) throw new HttpError(400, `${nombre} inválida`)
+  return v
+}
+
+// POST /enlace/empresas y PUT /enlace/empresas/:id (el PUT reemplaza todos los campos, como en el boceto)
+export function validarEmpresa(b = {}) {
+  const d = {
+    razon_social: texto(b.razon_social),
+    direccion: opcional(b.direccion),
+    telefono: opcional(b.telefono),
+    cupo_total_alumno: validarEntero(b.cupo_total_alumno ?? 0, 'Cupo total', { min: 0, max: 10000 }),
+    apoyos: opcional(b.apoyos),
+    horarios: opcional(b.horarios),
+    monto: montoOpcional(b.monto),
+    activo: validarBooleanoOpcional(b.activo, 'Activo'),
+  }
+  if (!d.razon_social) throw new HttpError(400, 'La razón social es obligatoria')
+  validarLargos([
+    ['La razón social', d.razon_social, 250], ['La dirección', d.direccion, 300], ['El teléfono', d.telefono, 30],
+    ['Los apoyos', d.apoyos, 5000], ['Los horarios', d.horarios, 5000],
+  ])
+  return d
+}
+
+// POST /enlace/empresas/:id/iniciativas y PUT /enlace/iniciativas/:id
+export function validarIniciativa(b = {}) {
+  const d = {
+    nombre_proyecto: texto(b.nombre_proyecto),
+    descripcion: opcional(b.descripcion),
+    cupo_por_iniciativa: validarEntero(b.cupo_por_iniciativa ?? 1, 'Cupo de la iniciativa', { min: 1, max: 10000 }),
+    objetivo_proyecto: opcional(b.objetivo_proyecto),
+    duracion: opcional(b.duracion),
+    fecha_inicio: fechaOpcional(b.fecha_inicio, 'Fecha de inicio'),
+    fecha_fin: fechaOpcional(b.fecha_fin, 'Fecha de fin'),
+  }
+  if (!d.nombre_proyecto) throw new HttpError(400, 'El nombre del proyecto es obligatorio')
+  validarLargos([
+    ['El nombre del proyecto', d.nombre_proyecto, 250], ['La duración', d.duracion, 50],
+    ['La descripción', d.descripcion, 5000], ['El objetivo', d.objetivo_proyecto, 5000],
+  ])
+  if (d.fecha_inicio && d.fecha_fin && d.fecha_fin < d.fecha_inicio) {
+    throw new HttpError(400, 'La fecha de fin no puede ser anterior a la de inicio')
+  }
+  return d
+}

@@ -8,7 +8,7 @@ export const listarActivos = (x = db) =>
   )
 
 export const buscarActivo = (id, x = db) =>
-  x.one(`SELECT id_cat_programa_educativo FROM cat_programa_educativo WHERE id_cat_programa_educativo = $1 AND activo`, [id])
+  x.one(`SELECT id_cat_programa_educativo, version FROM cat_programa_educativo WHERE id_cat_programa_educativo = $1 AND activo`, [id])
 
 // Origen: GET /enlace/programas (todos, también los inactivos)
 export const listarTodos = (x = db) => x.all(`SELECT * FROM cat_programa_educativo ORDER BY nombre_carrera, version`)

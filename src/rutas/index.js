@@ -21,6 +21,7 @@ router.get('/auth/programas', controllers.catalogos.programas)
 // Perfil académico del alumno
 router.get('/alumno/perfil', ...alumno, controllers.alumno.obtenerPerfil)
 router.post('/alumno/perfil', ...alumno, controllers.alumno.crearPerfil)
+router.put('/alumno/perfil', ...alumno, middlewares.requierePermiso('perfil:editar'), controllers.alumno.actualizarPerfil)
 
 // Alumno: panel, catálogo de unidades económicas y solicitudes de interés (estas necesitan el perfil)
 router.get('/alumno/dashboard', ...conPerfil, controllers.alumno.dashboard)
@@ -39,7 +40,12 @@ router.get('/enlace/alumnos-sin-asignar', ...enlace, middlewares.requierePermiso
 
 // Enlace dual: solicitudes de interés
 router.get('/enlace/solicitudes', ...enlace, middlewares.requierePermiso('solicitudes:gestionar'), controllers.enlace.listarSolicitudes)
+router.get('/enlace/solicitudes/:id', ...enlace, middlewares.requierePermiso('solicitudes:gestionar'), controllers.enlace.detalleSolicitud)
 router.put('/enlace/solicitudes/:id', ...enlace, middlewares.requierePermiso('solicitudes:gestionar'), controllers.enlace.cambiarEstatusSolicitud)
+
+// Enlace dual: evaluaciones de ingreso del alumno (migración 003)
+router.put('/enlace/alumnos/:id/evaluaciones-ingreso/:tipo', ...enlace, middlewares.requierePermiso('solicitudes:gestionar'), controllers.enlace.registrarEvaluacionIngreso)
+router.delete('/enlace/alumnos/:id/evaluaciones-ingreso/:tipo', ...enlace, middlewares.requierePermiso('solicitudes:gestionar'), controllers.enlace.quitarEvaluacionIngreso)
 
 // Enlace dual: unidades económicas e iniciativas
 router.get('/enlace/empresas', ...catalogos, controllers.enlace.listarEmpresas)

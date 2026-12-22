@@ -35,6 +35,13 @@ export const crear = ({ matricula, cuatrimestre, id_programa, id_persona }, x = 
     [matricula, cuatrimestre, id_programa, id_persona],
   )
 
+// PUT /alumno/perfil: el alumno corrige su programa y su cuatrimestre actual (el inicial no cambia).
+export const actualizarAcademico = (idAlumno, { id_programa, cuatrimestre_actual }, x = db) =>
+  x.query(
+    `UPDATE alumno SET id_cat_programa_educativo = $1, cuatrimestre_actual = $2 WHERE id_alumno = $3`,
+    [id_programa, cuatrimestre_actual, idAlumno],
+  )
+
 const SIN_ASIGNACION_ACTIVA = `al.estatus = 'ACTIVO'
   AND NOT EXISTS (SELECT 1 FROM asignacion a WHERE a.id_alumno = al.id_alumno AND a.estatus = 'ACTIVA')`
 

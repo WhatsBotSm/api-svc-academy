@@ -7,6 +7,7 @@ import * as solicitudes from '../servicios/solicitudes.js'
 export const obtenerPerfil = asyncH(async (req, res) => res.json(await alumnos.obtenerMiPerfil(req.user)))
 export const crearPerfil = asyncH(async (req, res) =>
   res.status(201).json(await alumnos.crearMiPerfil(req.user, req.body, res.locals.idTrackingReq)))
+export const actualizarPerfil = asyncH(async (req, res) => res.json(await alumnos.actualizarMiPerfil(req.user, req.body)))
 
 // Panel, catálogo y solicitudes de interés
 export const dashboard = asyncH(async (req, res) => res.json(await dashboards.alumno(req.user, res.locals.idTrackingReq)))

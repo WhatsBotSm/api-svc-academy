@@ -1,5 +1,6 @@
 // Pruebas HTTP de api-svc-academy: sesión, estado de la cuenta, id_alumno, perfil del alumno, catálogo de
-// programas, /enlace/alumnos y unidades económicas.
+// programas, /enlace/alumnos, unidades económicas (alta y estatus por el Enlace; información e iniciativas
+// por la propia Unidad Económica, rol MENTOR_UE).
 // Levanta su propia instancia de academy (puerto PRUEBA_PORT, 4092) apuntando a un personal FALSO, para
 // controlar qué cuentas están activas; la BD es la del .env. Firma tokens con la llave PRIVADA de desarrollo.
 // Uso: PRUEBA_JWT_PRIVATE_KEY_PATH=../api-svc-personal/keys/jwt-private.pem npm run probar:http
@@ -130,6 +131,8 @@ try {
   const alumno = (id_persona) => firmar({ id_persona, rol: 'ALUMNO', permisos: ['formatos:ver_propios'], id_personal_dual: null, id_empresa: null }, { subject: String(id_persona) })
   const enlace = firmar({ id_persona: 1, rol: 'ENLACE_DUAL', permisos: ['catalogos:administrar'], id_personal_dual: 1, id_empresa: null }, { subject: '1' })
   const mentorUe = firmar({ id_persona: 2, rol: 'MENTOR_UE', permisos: ['evaluacion:calificar'], id_personal_dual: 2, id_empresa: 7 }, { subject: '2' })
+  // La Unidad Económica entra con la cuenta de su Mentor de UE: el id_empresa del token decide qué empresa edita
+  const ue = (id_empresa) => firmar({ id_persona: 2, rol: 'MENTOR_UE', permisos: ['evaluacion:calificar'], id_personal_dual: 2, id_empresa }, { subject: '2' })
 
   console.log('— básicos')
   let r = await fetch(BASE.replace(/\/api$/, '') + '/health'); check('GET /health 200', r.status === 200)
@@ -219,57 +222,87 @@ try {
   r = await post('/enlace/alumnos', enlace, { id_persona: 900_099, id_programa: idPrograma, cuatrimestre_actual: 1 }); check('persona que personal no conoce → 404', ...st(r, 404))
   r = await post('/enlace/alumnos', enlace, { id_persona: 'abc', id_programa: idPrograma, cuatrimestre_actual: 1 }); check('id_persona inválido → 400', ...st(r, 400))
 
-  console.log('— unidades económicas e iniciativas')
+  console.log('— unidades económicas: alta y estatus (Enlace)')
   r = await get('/enlace/empresas', mentorUe); check('mentor UE → 403', ...st(r, 403))
+  r = await post('/enlace/empresas', mentorUe, { razon_social: 'X' }); check('mentor UE no da de alta empresas (403)', ...st(r, 403))
   r = await post('/enlace/empresas', enlace, { razon_social: '  ' }); check('sin razón social → 400', ...st(r, 400))
-  r = await post('/enlace/empresas', enlace, { razon_social: 'Empresa de prueba', cupo_total_alumno: -1 }); check('cupo negativo → 400', ...st(r, 400))
-  r = await post('/enlace/empresas', enlace, { razon_social: 'Empresa de prueba', cupo_total_alumno: '5', monto: '1500.5', telefono: '5550001111' })
+  r = await post('/enlace/empresas', enlace, { razon_social: 'Empresa de prueba', cupo_total_alumno: '5', monto: '1500.5', telefono: '5550001111', direccion: 'Calle 1' })
   check('POST /enlace/empresas 201', ...st(r, 201))
   const emp = r.json
   if (emp?.id_empresa) empresasCreadas.push(emp.id_empresa)
-  check('al crearla todo el cupo está libre y activa', emp?.cupo_actual === 5 && emp?.activo === true && Number(emp?.monto) === 1500.5, r.txt)
-  r = await put('/enlace/empresas/999999', enlace, { razon_social: 'X' }); check('PUT empresa inexistente → 404', ...st(r, 404))
-  r = await put(`/enlace/empresas/${emp.id_empresa}`, enlace, { razon_social: 'X', activo: 'si' }); check('activo no booleano → 400', ...st(r, 400))
+  check('el alta del Enlace solo guarda la razón social (activa, sin cupo ni datos)', emp?.razon_social === 'Empresa de prueba' && emp?.activo === true &&
+    emp?.cupo_total_alumno === 0 && emp?.cupo_actual === 0 && emp?.telefono === null && emp?.direccion === null && emp?.monto === null, r.txt)
+  // El Enlace ya no modifica la información de la empresa ni sus iniciativas (rutas retiradas → 404)
+  r = await put(`/enlace/empresas/${emp.id_empresa}`, enlace, { razon_social: 'X' }); check('PUT /enlace/empresas/:id ya no existe (404)', ...st(r, 404))
+  r = await post(`/enlace/empresas/${emp.id_empresa}/iniciativas`, enlace, { nombre_proyecto: 'P' }); check('el Enlace no crea iniciativas (404)', ...st(r, 404))
+  r = await put('/enlace/iniciativas/1', enlace, { nombre_proyecto: 'P' }); check('el Enlace no modifica iniciativas (404)', ...st(r, 404))
+  r = await del('/enlace/iniciativas/1', enlace); check('el Enlace no borra iniciativas (404)', ...st(r, 404))
+  r = await put(`/enlace/empresas/${emp.id_empresa}/estatus`, enlace, {}); check('estatus sin activo → 400', ...st(r, 400))
+  r = await put(`/enlace/empresas/${emp.id_empresa}/estatus`, enlace, { activo: 'si' }); check('activo no booleano → 400', ...st(r, 400))
+  r = await put('/enlace/empresas/999999/estatus', enlace, { activo: false }); check('estatus de empresa inexistente → 404', ...st(r, 404))
+  r = await put(`/enlace/empresas/${emp.id_empresa}/estatus`, mentorUe, { activo: false }); check('mentor UE no cambia el estatus (403)', ...st(r, 403))
 
-  r = await post('/enlace/empresas/999999/iniciativas', enlace, { nombre_proyecto: 'P' }); check('iniciativa en empresa inexistente → 404', ...st(r, 404))
-  r = await post(`/enlace/empresas/${emp.id_empresa}/iniciativas`, enlace, { nombre_proyecto: 'P', fecha_inicio: '2026-09-01', fecha_fin: '2026-08-01' }); check('fecha fin antes de inicio → 400', ...st(r, 400))
-  r = await post(`/enlace/empresas/${emp.id_empresa}/iniciativas`, enlace, { nombre_proyecto: 'P', fecha_inicio: '2026-02-30' }); check('fecha imposible → 400', ...st(r, 400))
-  r = await post(`/enlace/empresas/${emp.id_empresa}/iniciativas`, enlace, { nombre_proyecto: 'Proyecto usado', cupo_por_iniciativa: 2, fecha_inicio: '2026-09-01', fecha_fin: '2026-12-15' })
-  check('POST iniciativa 201', ...st(r, 201))
+  console.log('— unidades económicas: información e iniciativas (Unidad Económica)')
+  const ueEmp = ue(emp.id_empresa)
+  r = await get('/mentor-ue/empresa', enlace); check('el Enlace no usa las rutas de la UE (403)', ...st(r, 403))
+  r = await get('/mentor-ue/empresa', alumno(PERSONA_CON_PERFIL)); check('alumno → 403', ...st(r, 403))
+  r = await get('/mentor-ue/empresa', ue(null)); check('mentor UE sin empresa vinculada → 409', ...st(r, 409))
+  r = await get('/mentor-ue/empresa', ue(999999)); check('empresa del token inexistente → 404', ...st(r, 404))
+  r = await get('/mentor-ue/empresa', ueEmp); check('GET /mentor-ue/empresa 200 con iniciativas vacías', r.status === 200 && r.json?.id_empresa === emp.id_empresa && Array.isArray(r.json?.iniciativas) && r.json.iniciativas.length === 0, r.txt)
+  r = await put('/mentor-ue/empresa', ueEmp, { razon_social: '  ' }); check('UE sin razón social → 400', ...st(r, 400))
+  r = await put('/mentor-ue/empresa', ueEmp, { razon_social: 'Empresa de prueba', cupo_total_alumno: -1 }); check('cupo negativo → 400', ...st(r, 400))
+  r = await put('/mentor-ue/empresa', ueEmp, { razon_social: 'Empresa de prueba', cupo_total_alumno: '5', monto: '1500.5', telefono: '5550001111', activo: false })
+  check('PUT /mentor-ue/empresa 200: todo el cupo libre; la UE no puede desactivarse', r.status === 200 && r.json?.cupo_actual === 5 && Number(r.json?.monto) === 1500.5 &&
+    r.json?.telefono === '5550001111' && r.json?.activo === true, r.txt)
+
+  r = await post('/mentor-ue/iniciativas', enlace, { nombre_proyecto: 'P' }); check('el Enlace no crea iniciativas por la ruta de la UE (403)', ...st(r, 403))
+  r = await post('/mentor-ue/iniciativas', ue(999999), { nombre_proyecto: 'P' }); check('iniciativa en empresa inexistente → 404', ...st(r, 404))
+  r = await post('/mentor-ue/iniciativas', ueEmp, { nombre_proyecto: 'P', fecha_inicio: '2026-09-01', fecha_fin: '2026-08-01' }); check('fecha fin antes de inicio → 400', ...st(r, 400))
+  r = await post('/mentor-ue/iniciativas', ueEmp, { nombre_proyecto: 'P', fecha_inicio: '2026-02-30' }); check('fecha imposible → 400', ...st(r, 400))
+  r = await post('/mentor-ue/iniciativas', ueEmp, { nombre_proyecto: 'Proyecto usado', cupo_por_iniciativa: 2, fecha_inicio: '2026-09-01', fecha_fin: '2026-12-15' })
+  check('POST /mentor-ue/iniciativas 201 en su empresa', r.status === 201 && r.json?.id_empresa === emp.id_empresa, r.txt)
   const iniUsada = r.json
-  r = await post(`/enlace/empresas/${emp.id_empresa}/iniciativas`, enlace, { nombre_proyecto: 'Proyecto libre' })
+  r = await post('/mentor-ue/iniciativas', ueEmp, { nombre_proyecto: 'Proyecto libre', id_empresa: 999999 })
   const iniLibre = r.json
-  check('cupo por iniciativa por defecto 1', iniLibre?.cupo_por_iniciativa === 1, r.txt)
-  r = await put(`/enlace/iniciativas/${iniLibre.id_iniciativa_empresa}`, enlace, { nombre_proyecto: 'Proyecto libre v2', cupo_por_iniciativa: 3 })
-  check('PUT iniciativa 200', r.status === 200 && r.json?.nombre_proyecto === 'Proyecto libre v2' && r.json?.cupo_por_iniciativa === 3, r.txt)
-  r = await put('/enlace/iniciativas/999999', enlace, { nombre_proyecto: 'X' }); check('PUT iniciativa inexistente → 404', ...st(r, 404))
+  check('cupo por iniciativa por defecto 1; id_empresa del cuerpo se ignora', iniLibre?.cupo_por_iniciativa === 1 && iniLibre?.id_empresa === emp.id_empresa, r.txt)
+  r = await put(`/mentor-ue/iniciativas/${iniLibre.id_iniciativa_empresa}`, ueEmp, { nombre_proyecto: 'Proyecto libre v2', cupo_por_iniciativa: 3 })
+  check('PUT /mentor-ue/iniciativas/:id 200', r.status === 200 && r.json?.nombre_proyecto === 'Proyecto libre v2' && r.json?.cupo_por_iniciativa === 3, r.txt)
+  r = await put('/mentor-ue/iniciativas/999999', ueEmp, { nombre_proyecto: 'X' }); check('PUT iniciativa inexistente → 404', ...st(r, 404))
+  r = await put(`/mentor-ue/iniciativas/${iniLibre.id_iniciativa_empresa}`, ue(999999), { nombre_proyecto: 'Ajena' }); check('otra UE no modifica la iniciativa (404)', ...st(r, 404))
+  r = await del(`/mentor-ue/iniciativas/${iniLibre.id_iniciativa_empresa}`, ue(999999)); check('otra UE no borra la iniciativa (404)', ...st(r, 404))
 
   // Una asignación activa en la empresa (directo en la BD: las asignaciones aún no se migran)
   await db.query(`INSERT INTO asignacion (id_alumno, id_empresa, id_cat_programa_educativo, id_iniciativa_empresa) VALUES ($1, $2, $3, $4)`,
     [conPerfil.id_alumno, emp.id_empresa, idPrograma, iniUsada.id_iniciativa_empresa])
-  r = await put(`/enlace/empresas/${emp.id_empresa}`, enlace, { razon_social: 'Empresa de prueba SA', cupo_total_alumno: 4 })
-  check('PUT empresa recalcula el cupo libre con las asignaciones activas (4 - 1 = 3)', r.status === 200 && r.json?.cupo_actual === 3 && r.json?.razon_social === 'Empresa de prueba SA', r.txt)
-  r = await put(`/enlace/empresas/${emp.id_empresa}`, enlace, { razon_social: 'Empresa de prueba SA', cupo_total_alumno: 0, activo: false })
-  check('el cupo libre nunca queda negativo; se puede desactivar', r.json?.cupo_actual === 0 && r.json?.activo === false, r.txt)
+  r = await put('/mentor-ue/empresa', ueEmp, { razon_social: 'Empresa de prueba SA', cupo_total_alumno: 4 })
+  check('PUT de la UE recalcula el cupo libre con las asignaciones activas (4 - 1 = 3)', r.status === 200 && r.json?.cupo_actual === 3 && r.json?.razon_social === 'Empresa de prueba SA', r.txt)
+  r = await put('/mentor-ue/empresa', ueEmp, { razon_social: 'Empresa de prueba SA', cupo_total_alumno: 0 })
+  check('el cupo libre nunca queda negativo', r.json?.cupo_actual === 0, r.txt)
+  r = await put(`/enlace/empresas/${emp.id_empresa}/estatus`, enlace, { activo: false })
+  check('el Enlace desactiva la empresa sin tocar sus datos', r.status === 200 && r.json?.activo === false && r.json?.razon_social === 'Empresa de prueba SA' && r.json?.cupo_actual === 0, r.txt)
   r = await get('/enlace/alumnos', enlace); check('el alumno con asignación activa aparece como asignado', r.json?.some((a) => a.id_persona === PERSONA_CON_PERFIL && a.asignado === true))
 
-  r = await del(`/enlace/iniciativas/${iniUsada.id_iniciativa_empresa}`, enlace); check('borrar iniciativa con asignaciones → 409', ...st(r, 409))
-  r = await del(`/enlace/iniciativas/${iniLibre.id_iniciativa_empresa}`, enlace); check('borrar iniciativa sin uso 200', ...st(r, 200))
-  r = await del(`/enlace/iniciativas/${iniLibre.id_iniciativa_empresa}`, enlace); check('borrarla otra vez → 404', ...st(r, 404))
+  r = await del(`/mentor-ue/iniciativas/${iniUsada.id_iniciativa_empresa}`, ueEmp); check('borrar iniciativa con asignaciones → 409', ...st(r, 409))
+  r = await del(`/mentor-ue/iniciativas/${iniLibre.id_iniciativa_empresa}`, ueEmp); check('borrar iniciativa sin uso 200', ...st(r, 200))
+  r = await del(`/mentor-ue/iniciativas/${iniLibre.id_iniciativa_empresa}`, ueEmp); check('borrarla otra vez → 404', ...st(r, 404))
   r = await get('/enlace/empresas', enlace)
   const listada = r.json?.find((e) => e.id_empresa === emp.id_empresa)
   check('GET /enlace/empresas trae las iniciativas anidadas', r.status === 200 && listada?.iniciativas?.length === 1 && listada.iniciativas[0].nombre_proyecto === 'Proyecto usado', r.txt.slice(0, 200))
+  r = await get('/mentor-ue/empresa', ueEmp)
+  check('GET /mentor-ue/empresa trae solo sus iniciativas', r.status === 200 && r.json?.iniciativas?.length === 1 && r.json.iniciativas[0].id_iniciativa_empresa === iniUsada.id_iniciativa_empresa, r.txt.slice(0, 200))
 
   console.log('— catálogo y solicitudes del alumno')
+  // Alta por el Enlace (razón social) y el resto de la información por la propia Unidad Económica
   const crearEmp = async (body) => {
-    const e = (await post('/enlace/empresas', enlace, body)).json
-    empresasCreadas.push(e.id_empresa)
-    return e
+    const alta = (await post('/enlace/empresas', enlace, { razon_social: body.razon_social })).json
+    empresasCreadas.push(alta.id_empresa)
+    return (await put('/mentor-ue/empresa', ue(alta.id_empresa), body)).json
   }
+  const crearIni = async (idEmpresa, body) => (await post('/mentor-ue/iniciativas', ue(idEmpresa), body)).json
   const emp2 = await crearEmp({ razon_social: 'Empresa dos (prueba)', cupo_total_alumno: 3 })
   const emp3 = await crearEmp({ razon_social: 'Empresa sin cupo (prueba)', cupo_total_alumno: 0 })
-  const ini2 = (await post(`/enlace/empresas/${emp2.id_empresa}/iniciativas`, enlace, { nombre_proyecto: 'Iniciativa libre', cupo_por_iniciativa: 2 })).json
-  const iniLlena = (await post(`/enlace/empresas/${emp2.id_empresa}/iniciativas`, enlace, { nombre_proyecto: 'Iniciativa llena', cupo_por_iniciativa: 1 })).json
+  const ini2 = await crearIni(emp2.id_empresa, { nombre_proyecto: 'Iniciativa libre', cupo_por_iniciativa: 2 })
+  const iniLlena = await crearIni(emp2.id_empresa, { nombre_proyecto: 'Iniciativa llena', cupo_por_iniciativa: 1 })
   const alumnoDeEnlace = (await db.one('SELECT id_alumno FROM alumno WHERE id_persona = $1', [DE_ENLACE])).id_alumno
   await db.query(`INSERT INTO asignacion (id_alumno, id_empresa, id_cat_programa_educativo, id_iniciativa_empresa, id_mentor_ue) VALUES ($1, $2, $3, $4, 77)`,
     [alumnoDeEnlace, emp2.id_empresa, idPrograma, iniLlena.id_iniciativa_empresa])
@@ -344,13 +377,15 @@ try {
   r = await get('/enlace/programas', enlace)
   check('GET /enlace/programas incluye los inactivos', r.status === 200 && r.json?.some((p) => p.id_cat_programa_educativo === idProgramaInactivo))
   r = await post('/enlace/programas', enlace, { division: 'TIC', nombre_carrera: 'Prog X', duracion: 4, version: '2019' }); check('versión fuera de 2020/2024 → 400', ...st(r, 400))
-  r = await post('/enlace/programas', enlace, { division: 'TIC', nombre_carrera: 'Programa nuevo (prueba)', duracion: 4, version: 2020 })
-  check('POST /enlace/programas 201 (duración y versión numéricas se guardan como texto)', r.status === 201 && r.json?.version === '2020' && r.json?.duracion === '4' && r.json?.activo === true, r.txt)
+  r = await post('/enlace/programas', enlace, { division: 'TIC', nombre_carrera: 'Prog X', duracion: 4, version: '2020' }); check('versión 2020 con duración distinta de 5 → 400', ...st(r, 400))
+  r = await post('/enlace/programas', enlace, { division: 'TIC', nombre_carrera: 'Prog X', duracion: 6, version: '2024' }); check('versión 2024 con duración distinta de 8 → 400', ...st(r, 400))
+  r = await post('/enlace/programas', enlace, { division: 'TIC', nombre_carrera: 'Programa nuevo (prueba)', duracion: 5, version: 2020 })
+  check('POST /enlace/programas 201 (duración y versión numéricas se guardan como texto)', r.status === 201 && r.json?.version === '2020' && r.json?.duracion === '5' && r.json?.activo === true, r.txt)
   const progNuevo = r.json
   if (progNuevo?.id_cat_programa_educativo) programasCreados.push(progNuevo.id_cat_programa_educativo)
   r = await put(`/enlace/programas/${progNuevo.id_cat_programa_educativo}`, enlace, { ...progNuevo, activo: false })
   check('PUT programa: se puede desactivar', r.status === 200 && r.json?.activo === false, r.txt)
-  r = await put('/enlace/programas/999999', enlace, { division: 'A', nombre_carrera: 'B', duracion: 1, version: '2024' }); check('PUT programa inexistente → 404', ...st(r, 404))
+  r = await put('/enlace/programas/999999', enlace, { division: 'A', nombre_carrera: 'B', duracion: 8, version: '2024' }); check('PUT programa inexistente → 404', ...st(r, 404))
   r = await post('/enlace/asignaturas', enlace, { nombre: 'X', clave: 'X1', ambito_evaluacion: 'UE', id_cat_programa_educativo: progNuevo.id_cat_programa_educativo }); check('asignatura en programa inactivo → 400', ...st(r, 400))
   r = await post('/enlace/asignaturas', enlace, { nombre: 'Sin clave', ambito_evaluacion: 'UE', id_cat_programa_educativo: idPrograma }); check('asignatura sin clave → 400', ...st(r, 400))
   r = await post('/enlace/asignaturas', enlace, { nombre: 'Sin ámbito', clave: 'SA-1', id_cat_programa_educativo: idPrograma }); check('asignatura sin ámbito IE/UE → 400', ...st(r, 400))
@@ -368,7 +403,7 @@ try {
 
   console.log('— asignaciones')
   const emp4 = await crearEmp({ razon_social: 'Empresa cuatro (prueba)', cupo_total_alumno: 1 })
-  const ini4 = (await post(`/enlace/empresas/${emp4.id_empresa}/iniciativas`, enlace, { nombre_proyecto: 'Iniciativa cuatro', cupo_por_iniciativa: 1 })).json
+  const ini4 = await crearIni(emp4.id_empresa, { nombre_proyecto: 'Iniciativa cuatro', cupo_por_iniciativa: 1 })
   personalDual.set(85, { tipo: 'MENTOR_UE', id_empresa: emp2.id_empresa, persona: { nombre_completo: 'Mentor UE Empresa Dos', rol: 'MENTOR_UE' } })
   personalDual.set(86, { tipo: 'MENTOR_UE', id_empresa: emp4.id_empresa, persona: { nombre_completo: 'Mentor UE Empresa Cuatro', rol: 'MENTOR_UE' } })
   personalDual.set(82, { tipo: 'MENTOR_ACADEMICO', persona: { nombre_completo: 'Mentora Académica Uno', rol: 'MENTOR_ACADEMICO' } })

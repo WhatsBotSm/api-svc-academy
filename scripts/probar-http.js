@@ -3,7 +3,8 @@
 // por la propia Unidad Económica, rol MENTOR_UE).
 // Levanta su propia instancia de academy (puerto PRUEBA_PORT, 4092) apuntando a un personal FALSO, para
 // controlar qué cuentas están activas; la BD es la del .env. Firma tokens con la llave PRIVADA de desarrollo.
-// Uso: PRUEBA_JWT_PRIVATE_KEY_PATH=../api-svc-personal/keys/jwt-private.pem npm run probar:http
+// Uso: PRUEBA_JWT_PRIVATE_KEY_PATH=../api-svc-personal/keys/private.pem npm run probar:http
+// (la llave privada debe ser la pareja de JWT_PUBLIC_KEY_PATH del .env de academy; si no, todo da 401)
 import fs from 'node:fs'
 import http from 'node:http'
 import crypto from 'node:crypto'
@@ -194,6 +195,7 @@ try {
   r = await get('/alumno/perfil', nuevo); check('GET /alumno/perfil sin perfil 404', ...st(r, 404))
   r = await post('/alumno/perfil', nuevo, { id_programa: idPrograma, cuatrimestre_actual: 0 }); check('cuatrimestre 0 → 400', ...st(r, 400))
   r = await post('/alumno/perfil', nuevo, { id_programa: idPrograma, cuatrimestre_actual: 12 }); check('cuatrimestre 12 → 400', ...st(r, 400))
+  r = await post('/alumno/perfil', nuevo, { id_programa: idPrograma, cuatrimestre_actual: 2 }); check('plan 2024 con cuatrimestre 2 (permitido 3º a 8º) → 400', r.status === 400 && /3º y 8º/.test(r.json?.error ?? ''), r.txt)
   r = await post('/alumno/perfil', nuevo, { id_programa: 'x', cuatrimestre_actual: 3 }); check('programa no numérico → 400', ...st(r, 400))
   r = await post('/alumno/perfil', nuevo, { id_programa: 999999, cuatrimestre_actual: 3 }); check('programa inexistente → 400', ...st(r, 400))
   r = await post('/alumno/perfil', nuevo, { id_programa: idProgramaInactivo, cuatrimestre_actual: 3 }); check('programa inactivo → 400', ...st(r, 400))
@@ -206,8 +208,8 @@ try {
   check('GET /alumno/perfil 200 con programa', r.status === 200 && r.json?.nombre_carrera === 'Programa de prueba' && r.json?.version === '2024', r.txt)
   r = await get('/sesion', nuevo); check('/sesion ya reporta tiene_perfil_alumno', r.json?.tiene_perfil_alumno === true)
   r = await get('/alumno/perfil', enlace); check('el Enlace no usa /alumno/perfil (403)', ...st(r, 403))
-  r = await post('/alumno/perfil', alumno(SIN_MATRICULA), { id_programa: idPrograma, cuatrimestre_actual: 1 }); check('cuenta sin matrícula en personal → 409', ...st(r, 409))
-  r = await post('/alumno/perfil', alumno(MATRICULA_OCUPADA), { id_programa: idPrograma, cuatrimestre_actual: 1 })
+  r = await post('/alumno/perfil', alumno(SIN_MATRICULA), { id_programa: idPrograma, cuatrimestre_actual: 3 }); check('cuenta sin matrícula en personal → 409', ...st(r, 409))
+  r = await post('/alumno/perfil', alumno(MATRICULA_OCUPADA), { id_programa: idPrograma, cuatrimestre_actual: 3 })
   check('matrícula que ya tiene otro perfil → 409 con mensaje claro', r.status === 409 && /matrícula/.test(r.json?.error ?? ''), r.txt)
 
   console.log('— /enlace/alumnos')
@@ -216,11 +218,11 @@ try {
   r = await get('/enlace/alumnos', enlaceSinPermiso); check('Enlace sin personas:administrar → 403', ...st(r, 403))
   r = await get('/enlace/alumnos', enlace)
   check('GET /enlace/alumnos 200 con datos académicos e id_persona', r.status === 200 && r.json?.some((a) => a.id_persona === NUEVO && a.matricula === 'PRUEBA-0010' && a.nombre_carrera === 'Programa de prueba' && a.asignado === false), r.txt.slice(0, 200))
-  r = await post('/enlace/alumnos', enlace, { id_persona: DE_ENLACE, id_programa: idPrograma, cuatrimestre_actual: 1 })
+  r = await post('/enlace/alumnos', enlace, { id_persona: DE_ENLACE, id_programa: idPrograma, cuatrimestre_actual: 3 })
   check('POST /enlace/alumnos 201 con la matrícula de personal', r.status === 201 && r.json?.matricula === 'PRUEBA-0020', r.txt)
-  r = await post('/enlace/alumnos', enlace, { id_persona: MENTOR, id_programa: idPrograma, cuatrimestre_actual: 1 }); check('persona que no es alumno → 409', ...st(r, 409))
-  r = await post('/enlace/alumnos', enlace, { id_persona: 900_099, id_programa: idPrograma, cuatrimestre_actual: 1 }); check('persona que personal no conoce → 404', ...st(r, 404))
-  r = await post('/enlace/alumnos', enlace, { id_persona: 'abc', id_programa: idPrograma, cuatrimestre_actual: 1 }); check('id_persona inválido → 400', ...st(r, 400))
+  r = await post('/enlace/alumnos', enlace, { id_persona: MENTOR, id_programa: idPrograma, cuatrimestre_actual: 3 }); check('persona que no es alumno → 409', ...st(r, 409))
+  r = await post('/enlace/alumnos', enlace, { id_persona: 900_099, id_programa: idPrograma, cuatrimestre_actual: 3 }); check('persona que personal no conoce → 404', ...st(r, 404))
+  r = await post('/enlace/alumnos', enlace, { id_persona: 'abc', id_programa: idPrograma, cuatrimestre_actual: 3 }); check('id_persona inválido → 400', ...st(r, 400))
 
   console.log('— unidades económicas: alta y estatus (Enlace)')
   r = await get('/enlace/empresas', mentorUe); check('mentor UE → 403', ...st(r, 403))

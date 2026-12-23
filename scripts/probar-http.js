@@ -392,12 +392,20 @@ try {
   r = await post('/enlace/asignaturas', enlace, { nombre: 'Ámbito raro', clave: 'SA-2', ambito_evaluacion: 'XX', id_cat_programa_educativo: idPrograma }); check('ámbito distinto de IE/UE → 400', ...st(r, 400))
   const mat1 = (await post('/enlace/asignaturas', enlace, { nombre: 'Materia uno', clave: 'PR-01', ubicacion: 7, horas_totales: '60', ambito_evaluacion: 'UE', id_cat_programa_educativo: idPrograma })).json
   const mat2 = (await post('/enlace/asignaturas', enlace, { nombre: 'Materia dos', clave: 'PR-02', ubicacion: '7', ambito_evaluacion: 'ie', id_cat_programa_educativo: idPrograma })).json
+  // Evidencia o producto (migración 004): el programa de prueba es versión 2024, reporte técnico solo en el 10º
+  r = await post('/enlace/asignaturas', enlace, { nombre: 'Evidencia rara', clave: 'EV-0', ubicacion: '7', ambito_evaluacion: 'IE', evidencia: 'VIDEO', id_cat_programa_educativo: idPrograma }); check('evidencia distinta de portafolio/reporte → 400', ...st(r, 400))
+  r = await post('/enlace/asignaturas', enlace, { nombre: 'Reporte fuera de lugar', clave: 'EV-1', ubicacion: '7', ambito_evaluacion: 'IE', evidencia: 'REPORTE_TECNICO', id_cat_programa_educativo: idPrograma }); check('reporte técnico fuera del cuatrimestre 10 (v2024) → 400', ...st(r, 400))
+  r = await post('/enlace/asignaturas', enlace, { nombre: 'Estadía', clave: 'EV-2', ubicacion: '10', ambito_evaluacion: 'IE', evidencia: 'reporte_tecnico', id_cat_programa_educativo: idPrograma })
+  check('reporte técnico en el cuatrimestre 10 (v2024) 201', r.status === 201 && r.json?.evidencia === 'REPORTE_TECNICO', r.txt)
+  r = await put(`/enlace/asignaturas/${r.json?.id_asignatura}`, enlace, { nombre: 'Estadía', clave: 'EV-2', ubicacion: '9', ambito_evaluacion: 'IE', evidencia: 'REPORTE_TECNICO' }); check('mover a otro cuatrimestre con reporte técnico → 400', ...st(r, 400))
+  r = await put(`/enlace/asignaturas/${mat2.id_asignatura}`, enlace, { nombre: 'Materia dos', clave: 'PR-02', ubicacion: '7', ambito_evaluacion: 'IE', evidencia: 'PORTAFOLIO_EVIDENCIAS' })
+  check('portafolio de evidencias en cualquier cuatrimestre 200', r.status === 200 && r.json?.evidencia === 'PORTAFOLIO_EVIDENCIAS', r.txt)
   check('POST /enlace/asignaturas 201 (ubicación y horas normalizadas)', mat1?.ubicacion === '7' && mat1?.horas_totales === 60 && mat1?.optativa === false, JSON.stringify(mat1))
   check('el ámbito se guarda en mayúsculas ("ie" → IE)', mat1?.ambito_evaluacion === 'UE' && mat2?.ambito_evaluacion === 'IE', JSON.stringify([mat1?.ambito_evaluacion, mat2?.ambito_evaluacion]))
   r = await put(`/enlace/asignaturas/${mat2.id_asignatura}`, enlace, { nombre: 'Materia dos v2', clave: 'PR-02' }); check('PUT asignatura sin ámbito → 400', ...st(r, 400))
   r = await put(`/enlace/asignaturas/${mat2.id_asignatura}`, enlace, { nombre: 'Materia dos v2', clave: 'PR-02', optativa: true, ambito_evaluacion: 'IE' })
   check('PUT asignatura 200', r.status === 200 && r.json?.nombre === 'Materia dos v2' && r.json?.optativa === true, r.txt)
-  r = await get(`/enlace/asignaturas?programa=${idPrograma}`, enlace); check('GET /enlace/asignaturas?programa= filtra por programa', r.status === 200 && r.json?.length === 2 && r.json[0].clave === 'PR-01', r.txt.slice(0, 200))
+  r = await get(`/enlace/asignaturas?programa=${idPrograma}`, enlace); check('GET /enlace/asignaturas?programa= filtra por programa (EV-2, PR-01, PR-02 por clave)', r.status === 200 && r.json?.map((x) => x.clave).join() === 'EV-2,PR-01,PR-02', r.txt.slice(0, 200))
   r = await get('/enlace/asignaturas?programa=abc', enlace); check('programa inválido en el filtro → 400', ...st(r, 400))
   const matAjena = (await db.one(`INSERT INTO asignatura (nombre, clave, id_cat_programa_educativo) VALUES ('Ajena', 'AJ-1', $1) RETURNING id_asignatura`, [idProgramaInactivo])).id_asignatura
 

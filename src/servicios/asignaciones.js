@@ -163,9 +163,6 @@ export async function cambiarEstatus(user, idTexto, body = {}) {
 
     if (estatus === 'ACTIVA') {
       if (alumno.estatus !== 'ACTIVO') throw new HttpError(409, 'El alumno no está activo')
-    // Solo se asigna a un alumno apto: con todas sus evaluaciones de ingreso registradas, sin NA y con promedio
-    // suficiente. Va después de buscar al alumno para que uno inexistente responda 404 y no 409.
-    await exigirPuedeContinuar(d.id_alumno, { exigirApto: true })
       if (await asignacionesDao.otraActivaDeAlumno(a.id_alumno, id, t)) throw new HttpError(409, 'El alumno ya tiene otra asignación activa')
       if (!empresa.activo || empresa.cupo_actual <= 0) throw new HttpError(409, 'Sin cupo para reactivar')
       if (a.id_iniciativa_empresa) {

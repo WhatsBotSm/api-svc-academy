@@ -7,7 +7,7 @@ import { calificacionesPorParcial } from '../funciones/evaluacion/calificaciones
 import { listarPersonalDual, obtenerPersonalDual } from '../funciones/personal/clientePersonal.js'
 import { HttpError } from '../funciones/utilerias/httpError.js'
 import { validarId } from '../funciones/validaciones/comunes.js'
-import { validarAsignacion, validarEstanciaPorPlan, validarEstatusAsignacion, validarMentores } from '../funciones/validaciones/asignaciones.js'
+import { validarAsignacion, validarEstanciaPorPlan, validarEstatusAsignacion, validarMentores, validarProyecto } from '../funciones/validaciones/asignaciones.js'
 import { exigirPuedeContinuar } from './evaluacionesIngreso.js'
 import { resolverNombres } from './personas.js'
 
@@ -42,7 +42,9 @@ export async function listarAsignaciones(user, { estatus, idAsignacion, idsAsign
     empresa: f.empresa,
     programa: f.nombre_carrera,
     version: f.version,
-    proyecto: f.nombre_proyecto,
+    // Sin iniciativa, el nombre del proyecto lo captura el alumno
+    proyecto: f.nombre_proyecto ?? f.proyecto_alumno ?? null,
+    proyecto_editable: f.id_iniciativa_empresa == null && f.estatus === 'ACTIVA',
     duracion_estancia_dual: f.duracion_estancia_dual,
     dias_asistencia: f.dias_asistencia,
     horario: f.horario,
@@ -106,10 +108,13 @@ export async function crearAsignacion(user, body, idTrackingReq, { mentorUe } = 
     const empresa = await asignacionesDao.bloquearEmpresa(d.id_empresa, t)
     if (!empresa || !empresa.activo) throw new HttpError(404, 'Unidad económica no encontrada o inactiva')
     if (empresa.cupo_actual <= 0) throw new HttpError(409, 'La unidad económica no tiene cupo disponible')
-    // Aceptado en la unidad económica que eligió: va a esa, salvo que ya no tenga cupo o esté inactiva
+    // Solo se asigna a la unidad económica que ya lo aceptó
     const solicitud = await solicitudesDao.vigenteDeAlumno(d.id_alumno, t)
-    if (solicitud?.estatus === 'ACEPTADA' && solicitud.empresa_disponible && solicitud.id_empresa !== d.id_empresa) {
-      throw new HttpError(409, `El alumno fue aceptado en ${solicitud.empresa}; para asignarlo a otra unidad económica cambia primero el estatus de su solicitud`)
+    if (solicitud?.estatus !== 'ACEPTADA') {
+      throw new HttpError(409, 'Asignación pendiente: la unidad económica todavía no acepta al alumno')
+    }
+    if (solicitud.id_empresa !== d.id_empresa) {
+      throw new HttpError(409, `El alumno fue aceptado en ${solicitud.empresa}; solo puede asignarse a esa unidad económica`)
     }
     if (!idMentorUe) throw new HttpError(409, 'La unidad económica no tiene un Mentor de UE con cuenta activa')
     if (d.id_mentor_ue) exigirMentorDeEmpresa(d.id_mentor_ue, idMentorUe)
@@ -142,7 +147,6 @@ export async function crearAsignacion(user, body, idTrackingReq, { mentorUe } = 
     await asignacionesDao.agregarAsignaturas(a.id_asignacion, d.ids_asignaturas, t)
     await asignacionesDao.crearFormatos(a.id_asignacion, t)
     await asignacionesDao.recalcularCupo(d.id_empresa, t)
-    await asignacionesDao.aceptarSolicitudAbierta(d.id_alumno, d.id_empresa, t)
     await asignacionesDao.registrarBitacora(a.id_asignacion, user.id_cat_user, 'ASIGNACION_CREADA',
       `Asignación creada: empresa ${d.id_empresa}, cuatrimestre ${d.cuatrimestre}, ${d.ids_asignaturas.length} materia(s); se generaron K, L, M, O y Ñ ×3 parciales.`, t)
     return a
@@ -206,6 +210,23 @@ export async function cambiarEstatus(user, idTexto, body = {}) {
     await asignacionesDao.recalcularCupo(a.id_empresa, t)
     await asignacionesDao.registrarBitacora(id, user.id_cat_user, 'ASIGNACION_ESTATUS', `Estatus: ${a.estatus} → ${estatus}`, t)
     return fila
+  })
+}
+
+// PUT /asignaciones/:id/proyecto (alumno): nombre del proyecto cuando se le asignó sin iniciativa
+export async function actualizarProyecto(user, idTexto, body) {
+  const id = validarId(idTexto, 'id_asignacion')
+  const nombre = validarProyecto(body)
+  return db.tx(async (t) => {
+    await asignacionVisible(user, id, t)
+    const a = await asignacionesDao.bloquear(id, t)
+    if (a.estatus !== 'ACTIVA') throw new HttpError(409, 'La asignación ya no está activa')
+    if (a.id_iniciativa_empresa) throw new HttpError(409, 'El nombre del proyecto es el de la iniciativa de la unidad económica y no se puede modificar')
+    if (a.proyecto_alumno !== nombre) {
+      await asignacionesDao.actualizarProyecto(id, nombre, t)
+      await asignacionesDao.registrarBitacora(id, user.id_cat_user, 'PROYECTO_ACTUALIZADO', `Proyecto: ${a.proyecto_alumno ?? 'ninguno'} → ${nombre}`, t)
+    }
+    return { proyecto: nombre }
   })
 }
 

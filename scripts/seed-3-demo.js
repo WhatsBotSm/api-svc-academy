@@ -2,7 +2,7 @@
 // Idempotente: lo que ya existe se reutiliza.
 //   - Perfil académico de los tres alumnos de demo (matrícula = la de su cuenta en personal).
 //   - alumno2: una solicitud de interés abierta a la segunda empresa.
-//   - alumno1: sus 5 evaluaciones de ingreso (APTO) y una asignación activa en la primera empresa, con iniciativa,
+//   - alumno1: sus 5 evaluaciones de ingreso (APTO), su solicitud aceptada y una asignación activa en la primera empresa, con iniciativa,
 //     Mentor de UE, Mentor Académico y las materias del cuatrimestre siguiente al que cursa; se crea con la misma lógica que POST /enlace/asignaciones (formatos K, L, M, O y Ñ ×3, cupo, bitácora).
 // No llama a personal: los mentores ya se validaron en el paso 2 (vienen de seed-map.json).
 // Uso: npm run seed:3
@@ -84,6 +84,15 @@ try {
     const perfil = await alumnoDao.obtenerPerfil(alumnos.alumno1)
     const cuatrimestre = perfil.cuatrimestre_actual + 1 // la estancia empieza después del que cursa
     await completarEvaluaciones(alumnos.alumno1)
+    // La unidad económica ya lo aceptó
+    await db.tx(async (t) => {
+      const vigente = await solicitudesDao.vigenteDeAlumno(alumnos.alumno1, t)
+      const id = vigente?.id_empresa === paso1.empresas.demo1 ? vigente.id_solicitud
+        : (await solicitudesDao.crear({ id_alumno: alumnos.alumno1, id_empresa: paso1.empresas.demo1, id_iniciativa_empresa: ini?.id_iniciativa_empresa ?? null, notas: null }, t)).id_solicitud
+      if (vigente?.estatus !== 'ACEPTADA' || vigente.id_solicitud !== id) {
+        await solicitudesDao.responder(id, { estatus: 'ACEPTADA', respuesta: 'Aceptado tras la entrevista (demo)', id_cat_user: null }, t)
+      }
+    })
     const materias = await materiasDe(perfil.id_cat_programa_educativo, cuatrimestre)
     asignacion = await crearAsignacion(SEED, {
       id_alumno: alumnos.alumno1, id_empresa: paso1.empresas.demo1, id_iniciativa_empresa: ini?.id_iniciativa_empresa ?? null,

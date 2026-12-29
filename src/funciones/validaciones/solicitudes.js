@@ -16,6 +16,15 @@ export function validarSolicitud(b = {}) {
   return d
 }
 
+// Resultado de la entrevista con la unidad económica: { acepta, respuesta }. Al cancelar hay que explicar por qué.
+export function validarRespuesta(b = {}) {
+  if (typeof b.acepta !== 'boolean') throw new HttpError(400, 'Indica si la unidad económica acepta al alumno')
+  const d = { acepta: b.acepta, respuesta: opcional(b.respuesta) }
+  if (!d.acepta && !d.respuesta) throw new HttpError(400, 'Explica por qué no se acepta al alumno')
+  validarLargos([['La explicación', d.respuesta, 2000]])
+  return d
+}
+
 // PUT /enlace/solicitudes/:id y filtro ?estatus= de GET /enlace/solicitudes
 export function validarEstatusSolicitud(valor, { opcionalVacio = false } = {}) {
   if (opcionalVacio && (valor === undefined || valor === '')) return null

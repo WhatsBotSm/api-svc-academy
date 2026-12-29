@@ -128,13 +128,13 @@ export const crearFormatos = (idAsignacion, x) =>
     [idAsignacion],
   )
 
-// Si el alumno tenía una solicitud abierta hacia esa empresa, queda aceptada.
-export const aceptarSolicitudAbierta = (idAlumno, idEmpresa, x) =>
-  x.query(
-    `UPDATE solicitud_interes SET estatus = 'ACEPTADA', fecha_actualizacion = NOW()
-      WHERE id_alumno = $1 AND id_empresa = $2 AND estatus IN ('PENDIENTE', 'EN_PROCESO')`,
-    [idAlumno, idEmpresa],
-  )
+// Si el alumno ha tenido alguna asignación (con cualquier estatus) en esa empresa
+export const tuvoEnEmpresa = async (idAlumno, idEmpresa, x = db) =>
+  !!(await x.one(`SELECT 1 FROM asignacion WHERE id_alumno = $1 AND id_empresa = $2 LIMIT 1`, [idAlumno, idEmpresa]))
+
+// Nombre del proyecto capturado por el alumno (migración 005)
+export const actualizarProyecto = (id, nombre, x) =>
+  x.query(`UPDATE asignacion SET proyecto_alumno = $1 WHERE id_asignacion = $2`, [nombre, id])
 
 // El cupo libre siempre se recalcula con las asignaciones activas (igual que el PUT de empresas),
 // en lugar de sumar y restar, para que no se desfase.

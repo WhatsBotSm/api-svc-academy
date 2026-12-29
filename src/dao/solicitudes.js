@@ -52,19 +52,19 @@ export const cancelarPropia = (id, idAlumno, x = db) =>
   )
 
 // Origen: GET /enlace/solicitudes. El nombre del alumno ya no viene de un JOIN a persona: se devuelve
-// id_persona y el servicio lo resuelve con personal.
-export const listarTodas = (estatus, x = db) =>
+// id_persona y el servicio lo resuelve con personal. Con idEmpresa, solo las de esa unidad económica.
+export const listarTodas = ({ estatus = null, idEmpresa = null } = {}, x = db) =>
   x.all(
     `SELECT s.*, e.razon_social AS empresa, ini.nombre_proyecto, al.matricula, al.cuatrimestre_actual, al.id_persona,
-            prog.nombre_carrera
+            prog.nombre_carrera, prog.version
        FROM solicitud_interes s
        JOIN alumno al ON al.id_alumno = s.id_alumno
        JOIN empresa e ON e.id_empresa = s.id_empresa
        JOIN cat_programa_educativo prog ON prog.id_cat_programa_educativo = al.id_cat_programa_educativo
        LEFT JOIN iniciativa_empresa ini ON ini.id_iniciativa_empresa = s.id_iniciativa_empresa
-      ${estatus ? 'WHERE s.estatus = $1' : ''}
+      WHERE ($1::text IS NULL OR s.estatus = $1) AND ($2::int IS NULL OR s.id_empresa = $2)
       ORDER BY s.fecha_solicitud DESC, s.id_solicitud DESC`,
-    estatus ? [estatus] : [],
+    [estatus, idEmpresa],
   )
 
 // Origen: GET /enlace/solicitudes/:id (detalle con la unidad económica y la iniciativa)
@@ -83,10 +83,10 @@ export const detalle = (id, x = db) =>
   )
 
 // Solicitud más reciente que sigue viva (abierta o ya aceptada), la misma que ve el Enlace en alumnos sin asignar,
-// y si su unidad económica todavía puede recibir al alumno
+// con el nombre de la unidad económica
 export const vigenteDeAlumno = (idAlumno, x = db) =>
   x.one(
-    `SELECT s.id_solicitud, s.estatus, s.id_empresa, e.razon_social AS empresa, (e.activo AND e.cupo_actual > 0) AS empresa_disponible
+    `SELECT s.id_solicitud, s.estatus, s.id_empresa, e.razon_social AS empresa
        FROM solicitud_interes s JOIN empresa e USING (id_empresa)
       WHERE s.id_alumno = $1 AND s.estatus IN ('PENDIENTE', 'EN_PROCESO', 'ACEPTADA')
       ORDER BY s.fecha_solicitud DESC, s.id_solicitud DESC LIMIT 1`,
@@ -94,12 +94,23 @@ export const vigenteDeAlumno = (idAlumno, x = db) =>
   )
 
 export const buscarPorId = (id, x = db) =>
-  x.one(`SELECT id_solicitud, id_alumno, estatus FROM solicitud_interes WHERE id_solicitud = $1`, [id])
+  x.one(`SELECT id_solicitud, id_alumno, id_empresa, estatus, fecha_respuesta FROM solicitud_interes WHERE id_solicitud = $1`, [id])
 
-// Origen: PUT /enlace/solicitudes/:id
+// Resultado de la entrevista con la unidad económica (migración 005)
+export const responder = (id, { estatus, respuesta, id_cat_user }, x = db) =>
+  x.one(
+    `UPDATE solicitud_interes SET estatus = $1, respuesta = $2, id_cat_user_respuesta = $3,
+            fecha_respuesta = NOW(), fecha_actualizacion = NOW()
+      WHERE id_solicitud = $4 RETURNING *`,
+    [estatus, respuesta, id_cat_user, id],
+  )
+
+// Origen: PUT /enlace/solicitudes/:id. Un cambio manual borra la respuesta: ya no corresponde al estatus.
 export const actualizarEstatus = (id, estatus, x = db) =>
   x.one(
-    `UPDATE solicitud_interes SET estatus = $1, fecha_actualizacion = NOW() WHERE id_solicitud = $2 RETURNING *`,
+    `UPDATE solicitud_interes SET estatus = $1, fecha_actualizacion = NOW(), respuesta = NULL, fecha_respuesta = NULL,
+            id_cat_user_respuesta = NULL
+      WHERE id_solicitud = $2 RETURNING *`,
     [estatus, id],
   )
 

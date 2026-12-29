@@ -45,6 +45,7 @@ router.get('/enlace/alumnos/:id/cambios-programa', ...gestionPersonas, controlle
 router.get('/enlace/solicitudes', ...enlace, middlewares.requierePermiso('solicitudes:gestionar'), controllers.enlace.listarSolicitudes)
 router.get('/enlace/solicitudes/:id', ...enlace, middlewares.requierePermiso('solicitudes:gestionar'), controllers.enlace.detalleSolicitud)
 router.put('/enlace/solicitudes/:id', ...enlace, middlewares.requierePermiso('solicitudes:gestionar'), controllers.enlace.cambiarEstatusSolicitud)
+router.put('/enlace/solicitudes/:id/entrevista-ue', ...enlace, middlewares.requierePermiso('solicitudes:gestionar'), controllers.enlace.registrarEntrevistaUe)
 
 // Enlace dual: evaluaciones de ingreso del alumno (migración 003)
 router.put('/enlace/alumnos/:id/evaluaciones-ingreso/:tipo', ...enlace, middlewares.requierePermiso('solicitudes:gestionar'), controllers.enlace.registrarEvaluacionIngreso)
@@ -64,6 +65,8 @@ router.put('/mentor-ue/empresa', ...unidadEconomica, controllers.unidadEconomica
 router.post('/mentor-ue/iniciativas', ...unidadEconomica, controllers.unidadEconomica.crearIniciativa)
 router.put('/mentor-ue/iniciativas/:id', ...unidadEconomica, controllers.unidadEconomica.actualizarIniciativa)
 router.delete('/mentor-ue/iniciativas/:id', ...unidadEconomica, controllers.unidadEconomica.eliminarIniciativa)
+router.get('/mentor-ue/solicitudes', ...unidadEconomica, controllers.unidadEconomica.listarSolicitudes)
+router.put('/mentor-ue/solicitudes/:id', ...unidadEconomica, controllers.unidadEconomica.responderSolicitud)
 
 // Enlace dual: programas educativos y asignaturas
 router.get('/enlace/programas', ...catalogos, controllers.catalogos.listarProgramas)
@@ -95,6 +98,7 @@ router.get('/enlace/asignaciones/:id/bitacora', ...gestionAsignaciones, controll
 const sesion = [middlewares.verificaToken]
 router.get('/mis-asignaciones', ...sesion, controllers.expediente.misAsignaciones)
 router.get('/asignaciones/:id', ...sesion, controllers.expediente.detalleAsignacion)
+router.put('/asignaciones/:id/proyecto', ...conPerfil, middlewares.requierePermiso('formatos:editar_propios'), controllers.expediente.actualizarProyecto)
 
 // Formatos K, L, M, Ñ y O
 router.get('/formatos/:id', ...sesion, controllers.expediente.obtenerFormato)

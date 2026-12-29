@@ -33,6 +33,8 @@ export const listarSolicitudes = asyncH(async (req, res) =>
   res.json(await solicitudes.listarParaEnlace(req.query, res.locals.idTrackingReq)))
 export const cambiarEstatusSolicitud = asyncH(async (req, res) =>
   res.json(await solicitudes.cambiarEstatus(req.params.id, req.body)))
+export const registrarEntrevistaUe = asyncH(async (req, res) =>
+  res.json(await solicitudes.registrarEntrevista(req.params.id, req.body, req.user)))
 export const detalleSolicitud = asyncH(async (req, res) =>
   res.json(await evaluacionesIngreso.detalleSolicitud(req.params.id, res.locals.idTrackingReq)))
 

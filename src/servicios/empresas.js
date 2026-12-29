@@ -25,7 +25,7 @@ export async function cambiarEstatusEmpresa(idTexto, b) {
 }
 
 // ---------------- Unidad Económica (Mentor de UE): solo su propia empresa ----------------
-function empresaDe(user) {
+export function empresaDe(user) {
   if (!user.id_empresa) throw new HttpError(409, 'Tu cuenta no está vinculada a una unidad económica; acude con el Enlace de Educación Dual')
   return user.id_empresa
 }

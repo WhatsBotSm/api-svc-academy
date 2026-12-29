@@ -53,6 +53,14 @@ export function validarEstanciaPorPlan({ cuatrimestre, cuatrimestres_estancia: d
   }
 }
 
+// PUT /asignaciones/:id/proyecto
+export function validarProyecto(b = {}) {
+  const nombre = opcional(b.nombre_proyecto)
+  if (!nombre) throw new HttpError(400, 'Escribe el nombre del proyecto')
+  validarLargos([['El nombre del proyecto', nombre, 250]])
+  return nombre
+}
+
 // PUT /enlace/asignaciones/:id/mentores: al menos uno de los dos
 export function validarMentores(b = {}) {
   const d = {

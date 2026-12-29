@@ -9,6 +9,8 @@ export const misAsignaciones = asyncH(async (req, res) => res.json(await asignac
 export const detalleAsignacion = asyncH(async (req, res) =>
   res.json(await asignaciones.detalle(req.user, req.params.id, res.locals.idTrackingReq)))
 
+export const actualizarProyecto = asyncH(async (req, res) => res.json(await asignaciones.actualizarProyecto(req.user, req.params.id, req.body)))
+
 export const obtenerFormato = asyncH(async (req, res) => res.json(await formatos.obtener(req.user, req.params.id)))
 export const imprimible = asyncH(async (req, res) => res.json(await formatos.imprimible(req.user, req.params.id, res.locals.idTrackingReq)))
 export const editarFormato = asyncH(async (req, res) => res.json(await formatos.editar(req.user, req.params.id, req.body)))

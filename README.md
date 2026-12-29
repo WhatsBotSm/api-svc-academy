@@ -31,6 +31,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migraciones/001_bloque_a_defaults_
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migraciones/002_asignatura_ambito_evaluacion.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migraciones/003_evaluacion_ingreso.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migraciones/004_asignatura_evidencia.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migraciones/005_respuesta_solicitud_y_proyecto.sql
 ```
 
 Cada archivo trae en su encabezado las consultas de comprobación que deben devolver 0 filas antes de aplicarlo.
@@ -41,6 +42,7 @@ Cada archivo trae en su encabezado las consultas de comprobación que deben devo
 | 002 | `asignatura.ambito_evaluacion` (`IE` / `UE`, Anexo C): quién evalúa cada asignatura. Las existentes quedan sin clasificar y el Enlace debe clasificarlas; mientras tanto el Mentor de UE no las califica |
 | 003 | Tabla `evaluacion_ingreso`: las cinco evaluaciones de ingreso del alumno (psicométrico, inglés, entrevista, razonamiento lógico-matemático, recursos informáticos) que el Enlace califica con la escala 2020/2024 de `cat_escala`. Sin fila = pendiente; SE cuenta como registrada. Cualquier NA = no apto; con todas registradas el promedio debe alcanzar SA (2020) o R (2024). Un alumno no apto no puede pasar su solicitud a EN_PROCESO/ACEPTADA, ni enviar solicitudes, ni ser asignado (para aceptar o asignar debe ser apto). Tabla `bitacora_cambio_programa`: el alumno no cambia su plan; solo el Enlace, con razón obligatoria. **Aplicada en el servidor el 2026-12-22** |
 | 004 | `asignatura.evidencia`: evidencia o producto de la asignatura, `PORTAFOLIO_EVIDENCIAS` o `REPORTE_TECNICO`. El reporte técnico solo se permite en el cuatrimestre 11 (versión 2020) o 10 (versión 2024); esa regla la valida el servicio. Las existentes quedan sin definir (NULL). **Aplicada en el servidor el 2026-12-22** |
+| 005 | `solicitud_interes.respuesta`, `fecha_respuesta` e `id_cat_user_respuesta` (resultado de la entrevista con la unidad económica) y `asignacion.proyecto_alumno` (nombre del proyecto si no hay iniciativa) |
 
 ## Estructura
 
@@ -65,7 +67,7 @@ Tres pasos, porque los datos cruzan servicios. Comparten `seed-map.json` (por om
 | 1 | academy | `npm run seed:1` | Formatos y escalas (si faltan) y el catálogo del Anexo C: 4 programas, 93 asignaturas con IE/UE y 14 competencias |
 |   |         | `npm run seed:1 -- --demo` | Lo anterior más dos unidades económicas de demostración |
 | 2 | personal | `DEMO_PASSWORD='…' npm run seed:2` | Cuentas de demo: 2 Mentores de UE, 1 Mentor Académico y 3 alumnos (`*.demo@uttec.test`) |
-| 3 | academy | `npm run seed:3` | Perfiles de los alumnos, una solicitud abierta, las evaluaciones de ingreso de alumno1 y su asignación completa (mentores, materias del cuatrimestre siguiente, formatos). Si el programa no tiene materias en ese cuatrimestre, se lo pone a 4 de demostración |
+| 3 | academy | `npm run seed:3` | Perfiles de los alumnos, una solicitud abierta, las evaluaciones de ingreso y la solicitud aceptada de alumno1, y su asignación completa (mentores, materias del cuatrimestre siguiente, formatos). Si el programa no tiene materias en ese cuatrimestre, se lo pone a 4 de demostración |
 
 - `db/seeds/anexo_c.json` es la transcripción del Anexo C de la propuesta técnica. **Es un borrador por validar con
   Control Escolar**: sus `advertencias`, las competencias con `revisar: true` (límite entre las competencias 2 y 3 de
@@ -93,6 +95,10 @@ Tres pasos, porque los datos cruzan servicios. Comparten `seed-map.json` (por om
 | GET | `/enlace/dashboard` | Enlace + `dashboard:ver`. Indicadores del panel |
 | GET | `/enlace/solicitudes?estatus=` | Enlace + `solicitudes:gestionar`. Con el nombre del alumno desde personal |
 | PUT | `/enlace/solicitudes/:id` | Ídem. `{ estatus }`; reabrir no puede dejar al alumno con dos abiertas (409) |
+| PUT | `/enlace/solicitudes/:id/entrevista-ue` | Ídem. `{ acepta, respuesta? }`: resultado de la entrevista con la unidad económica que notifica el alumno. Deja la solicitud ACEPTADA o CANCELADA (con motivo obligatorio) |
+| GET | `/mentor-ue/solicitudes?estatus=` | Rol MENTOR_UE. Solicitudes a su empresa de los alumnos que ya pasaron las evaluaciones de ingreso (APTO), más las ya respondidas |
+| PUT | `/mentor-ue/solicitudes/:id` | Ídem. `{ acepta, respuesta? }`, igual que la entrevista; solo si sigue abierta (409) |
+| PUT | `/asignaciones/:id/proyecto` | Alumno, la suya. `{ nombre_proyecto }`; solo si está activa y sin iniciativa (409) |
 | GET | `/enlace/alumnos-sin-asignar` | Enlace + `asignaciones:gestionar`. Alumnos activos sin asignación activa, su solicitud vigente (abierta o aceptada), la empresa que pidieron y el dictamen de sus evaluaciones de ingreso (solo un APTO se asigna) |
 | GET / POST / PUT | `/enlace/programas`, `/enlace/programas/:id` | Enlace + `catalogos:administrar`. Versión 2020 o 2024 (escalas de la propuesta técnica §9.5) |
 | GET / POST / PUT | `/enlace/asignaturas?programa=`, `/enlace/asignaturas/:id` | Ídem. No se crean en programas inactivos |
@@ -116,7 +122,7 @@ Tres pasos, porque los datos cruzan servicios. Comparten `seed-map.json` (por om
 | GET / POST | `/enlace/planeacion?asignatura=`, `/enlace/planeacion` | Ídem. Temas por asignatura y parcial (1 a 3); el orden se asigna al final del parcial |
 | PUT / DELETE | `/enlace/planeacion/:id` | Ídem |
 | GET | `/enlace/asignaciones?estatus=` | Enlace + `asignaciones:gestionar`. Con nombres de alumno y mentores desde personal |
-| POST | `/enlace/asignaciones` | Ídem. El Mentor de UE lo pone el servicio; valida cuatrimestre, duración y materias según el plan (ver *Asignaciones*). Crea la asignación, sus materias, los formatos K, L, M, O y Ñ ×3 parciales; acepta la solicitud abierta a esa empresa |
+| POST | `/enlace/asignaciones` | Ídem. El Mentor de UE lo pone el servicio; valida cuatrimestre, duración y materias según el plan (ver *Asignaciones*). Crea la asignación, sus materias, los formatos K, L, M, O y Ñ ×3 parciales; exige que la empresa ya lo haya aceptado |
 | PUT | `/enlace/asignaciones/:id/mentores` | Ídem. `{ id_personal_dual?, id_mentor_ue? }`, validados contra personal |
 | PUT | `/enlace/asignaciones/:id/estatus` | Ídem. `ACTIVA`, `FINALIZADA` o `CANCELADA`; recalcula el cupo libre |
 | GET | `/enlace/asignaciones/:id/bitacora` | Ídem. Historial de la asignación |
@@ -170,8 +176,8 @@ Tres pasos, porque los datos cruzan servicios. Comparten `seed-map.json` (por om
   activa y, el de UE, de la misma empresa.
 - **Mentor de UE por defecto**: no se elige. El alta guarda el primero con cuenta activa de la unidad económica (409 si no
   tiene) y otro `id_mentor_ue` responde 400, también en el PUT de mentores.
-- **Unidad económica**: si la solicitud vigente del alumno está ACEPTADA, solo se asigna a esa empresa (409), salvo que ya
-  no tenga cupo o esté inactiva.
+- **Unidad económica**: solo se asigna a la que aceptó al alumno, es decir, su solicitud vigente debe estar ACEPTADA (409).
+  La unidad económica ve y acepta la solicitud hasta que el alumno pasa las evaluaciones de ingreso (APTO).
 - **Estancia**: cuatrimestre posterior al que cursa el alumno, materias solo de ese cuatrimestre (`ubicacion`) y duración
   de 3 a 5 cuatrimestres en la versión 2020 y de 3 a 7 en la 2024. Se guarda como "N cuatrimestres".
 - **Bitácora** (`bitacora_asignacion`, propuesta técnica §6.1 y §13): alta, cambio de mentor y cambio de estatus,

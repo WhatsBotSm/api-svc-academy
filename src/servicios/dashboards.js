@@ -14,6 +14,9 @@ export async function alumno(user, idTrackingReq) {
   return {
     asignacion: activa,
     solicitud,
+    // La unidad económica ya lo aceptó y falta que el Enlace lo asigne (no cuenta si su estancia ahí ya terminó)
+    aceptado_sin_asignar: !activa && solicitud?.estatus === 'ACEPTADA' &&
+      !(await asignacionesDao.tuvoEnEmpresa(user.id_alumno, solicitud.id_empresa)),
     materias,
     evaluaciones_pendientes: formatos.filter((f) => f.clave === 'N' && f.estatus_evaluacion !== 'EVALUADO').length,
     formatos_rechazados: formatos.filter((f) => f.estatus === 'RECHAZADO').length,

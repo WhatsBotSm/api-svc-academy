@@ -88,7 +88,7 @@ Tres pasos, porque los datos cruzan servicios. Comparten `seed-map.json` (por om
 | GET | `/enlace/alumnos` | Enlace + `personas:administrar`. Perfiles académicos con `id_persona`, programa y si está asignado |
 | POST | `/enlace/alumnos` | Enlace + `personas:administrar`. Crea el perfil de una cuenta de alumno: `{ id_persona, id_programa, cuatrimestre_actual }` |
 | GET | `/alumno/dashboard` | Alumno con perfil. Asignación activa (nombres de mentores desde personal), última solicitud, formatos y materias |
-| GET | `/alumno/catalogo` | Alumno + `solicitudes:crear`. Empresas activas con iniciativas y su cupo libre |
+| GET | `/alumno/catalogo` | Alumno + `solicitudes:crear`. Empresas activas con iniciativas y su cupo libre; vacío si ya tiene una asignación activa |
 | GET | `/alumno/solicitudes` | Alumno con perfil + `solicitudes:ver_propias` |
 | POST | `/alumno/solicitudes` | Alumno con perfil + `solicitudes:crear`. `{ id_empresa, id_iniciativa_empresa?, notas? }`; una abierta a la vez |
 | DELETE | `/alumno/solicitudes/:id` | Ídem. La cancela (no la borra) si es suya y sigue abierta |

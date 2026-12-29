@@ -9,8 +9,10 @@ import { empresaDe } from './empresas.js'
 import { dictamenDe, exigirPuedeContinuar } from './evaluacionesIngreso.js'
 import { resolverNombres } from './personas.js'
 
-// GET /alumno/catalogo: empresas activas con sus iniciativas y el cupo libre de cada una
-export async function catalogo() {
+// GET /alumno/catalogo: empresas activas con sus iniciativas y el cupo libre de cada una. Vacío si el alumno ya
+// tiene una asignación activa: solo ve sus solicitudes.
+export async function catalogo(user) {
+  if (user.id_alumno && (await asignacionesDao.activaDeAlumno(user.id_alumno))) return []
   const [empresas, iniciativas] = await Promise.all([empresasDao.listarActivas(), empresasDao.listarIniciativasConCupo()])
   return empresas.map((e) => ({ ...e, iniciativas: iniciativas.filter((i) => i.id_empresa === e.id_empresa) }))
 }

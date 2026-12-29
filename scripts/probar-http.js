@@ -320,6 +320,7 @@ try {
   check('GET /alumno/catalogo 200 con iniciativas y su cupo libre', r.status === 200 && enCat?.iniciativas?.find((i) => i.id_iniciativa_empresa === iniLlena.id_iniciativa_empresa)?.cupo_disponible === 0 &&
     enCat.iniciativas.find((i) => i.id_iniciativa_empresa === ini2.id_iniciativa_empresa)?.cupo_disponible === 2, r.txt.slice(0, 200))
   check('el catálogo no muestra empresas inactivas', !r.json?.some((e) => e.id_empresa === emp.id_empresa))
+  r = await get('/alumno/catalogo', deEnlace); check('con asignación activa el catálogo llega vacío', r.status === 200 && r.json?.length === 0, r.txt.slice(0, 200))
   r = await get('/alumno/catalogo', mentorUe); check('mentor UE no ve el catálogo del alumno (403)', ...st(r, 403))
   r = await get('/alumno/solicitudes', alumno(PERSONA_SIN_PERFIL)); check('solicitudes sin perfil académico → 409', ...st(r, 409))
 
@@ -479,6 +480,7 @@ try {
   r = await resp(ueSol, { acepta: true }); check('una solicitud ya atendida no se responde otra vez (409)', ...st(r, 409))
   r = await put(`/enlace/solicitudes/${sol2.id_solicitud}`, enlace, { estatus: 'EN_PROCESO' }); check('al reabrirla se borra la respuesta', r.status === 200 && r.json?.respuesta === null, r.txt)
   r = await resp(ueSol, { acepta: true, respuesta: 'Buen perfil' }); check('el Mentor de UE acepta', r.status === 200 && r.json?.estatus === 'ACEPTADA', r.txt)
+  r = await get('/alumno/dashboard', nuevo); check('panel: aceptado y en espera de asignación', r.json?.aceptado_sin_asignar === true, r.txt.slice(0, 200))
   const entrevista = (body, token = enlace) => put(`/enlace/solicitudes/${sol2.id_solicitud}/entrevista-ue`, token, body)
   r = await entrevista({ acepta: true }, mentorUe); check('la entrevista la registra solo el Enlace (403)', ...st(r, 403))
   r = await entrevista({ acepta: false }); check('entrevista no aceptada sin motivo → 400', ...st(r, 400))
@@ -557,6 +559,7 @@ try {
   await db.query(`DELETE FROM bitacora_asignacion WHERE id_asignacion = $1 AND evento = 'PROYECTO_ACTUALIZADO'`, [asigNuevo.id_asignacion])
 
   await db.query(`INSERT INTO solicitud_interes (id_alumno, id_empresa, estatus) VALUES ($1, $2, 'ACEPTADA')`, [idOtro, emp4.id_empresa])
+  r = await get('/alumno/dashboard', nuevo); check('panel: ya asignado, no está en espera', r.json?.asignacion?.id_asignacion === asigNuevo.id_asignacion && r.json?.aceptado_sin_asignar === false, r.txt.slice(0, 200))
   const baseOtro = { ...base, id_alumno: idOtro, id_empresa: emp4.id_empresa, id_iniciativa_empresa: ini4.id_iniciativa_empresa }
   const dobles = await Promise.all([post('/enlace/asignaciones', enlace, baseOtro), post('/enlace/asignaciones', enlace, baseOtro)])
   check('2 altas simultáneas del mismo alumno: solo una se crea', dobles.filter((x) => x.status === 201).length === 1 && dobles.filter((x) => x.status === 409).length === 1, `(${dobles.map((x) => x.status).join(',')})`)

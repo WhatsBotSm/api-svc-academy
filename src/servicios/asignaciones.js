@@ -83,10 +83,11 @@ const exigirMentorDeEmpresa = (idMentorUe, idDeEmpresa) => {
 
 // POST /enlace/asignaciones (propuesta técnica §9.1: al formalizar la asignación se generan las
 // estructuras de evaluación del cuatrimestre: K, L, M, O y un reporte Ñ por cada uno de los 3 parciales).
-export async function crearAsignacion(user, body, idTrackingReq) {
+// `mentorUe` lo pasa el seed, que ya lo conoce y corre sin api-svc-personal; nunca viene de la petición.
+export async function crearAsignacion(user, body, idTrackingReq, { mentorUe } = {}) {
   const d = validarAsignacion(body)
   if (d.id_mentor_ue) await validarMentor(d.id_mentor_ue, 'MENTOR_UE', d.id_empresa, idTrackingReq)
-  const idMentorUe = await mentorDeEmpresa(d.id_empresa, idTrackingReq)
+  const idMentorUe = mentorUe ?? await mentorDeEmpresa(d.id_empresa, idTrackingReq)
   if (d.id_personal_dual) await validarMentor(d.id_personal_dual, 'MENTOR_ACADEMICO', null, idTrackingReq)
 
   return db.tx(async (t) => {

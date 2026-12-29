@@ -65,7 +65,7 @@ Tres pasos, porque los datos cruzan servicios. Comparten `seed-map.json` (por om
 | 1 | academy | `npm run seed:1` | Formatos y escalas (si faltan) y el catálogo del Anexo C: 4 programas, 93 asignaturas con IE/UE y 14 competencias |
 |   |         | `npm run seed:1 -- --demo` | Lo anterior más dos unidades económicas de demostración |
 | 2 | personal | `DEMO_PASSWORD='…' npm run seed:2` | Cuentas de demo: 2 Mentores de UE, 1 Mentor Académico y 3 alumnos (`*.demo@uttec.test`) |
-| 3 | academy | `npm run seed:3` | Perfiles de los alumnos, una solicitud abierta y una asignación completa (mentores, materias IE y UE, formatos) |
+| 3 | academy | `npm run seed:3` | Perfiles de los alumnos, una solicitud abierta, las evaluaciones de ingreso de alumno1 y su asignación completa (mentores, materias del cuatrimestre siguiente, formatos). Si el programa no tiene materias en ese cuatrimestre, se lo pone a 4 de demostración |
 
 - `db/seeds/anexo_c.json` es la transcripción del Anexo C de la propuesta técnica. **Es un borrador por validar con
   Control Escolar**: sus `advertencias`, las competencias con `revisar: true` (límite entre las competencias 2 y 3 de

@@ -68,15 +68,18 @@ export const cambiosPrograma = (idAlumno, x = db) =>
 const SIN_ASIGNACION_ACTIVA = `al.estatus = 'ACTIVO'
   AND NOT EXISTS (SELECT 1 FROM asignacion a WHERE a.id_alumno = al.id_alumno AND a.estatus = 'ACTIVA')`
 
-// Origen: GET /enlace/alumnos-sin-asignar (alumnos activos sin asignación activa y la empresa que pidieron)
+// Origen: GET /enlace/alumnos-sin-asignar (alumnos activos sin asignación activa, con su solicitud más
+// reciente que siga viva: abierta o ya aceptada, y la empresa que pidieron en ella)
 export const listarSinAsignar = (x = db) =>
   x.all(
     `SELECT al.id_alumno, al.id_persona, al.matricula, al.cuatrimestre_actual, al.id_cat_programa_educativo,
-            prog.nombre_carrera, prog.version,
-            (SELECT s.id_empresa FROM solicitud_interes s
-              WHERE s.id_alumno = al.id_alumno AND s.estatus IN ('PENDIENTE', 'EN_PROCESO')
-              ORDER BY s.fecha_solicitud DESC LIMIT 1) AS empresa_solicitada
+            prog.nombre_carrera, prog.version, sol.id_solicitud, sol.estatus AS estatus_solicitud,
+            sol.id_empresa AS empresa_solicitada
        FROM alumno al JOIN cat_programa_educativo prog USING (id_cat_programa_educativo)
+       LEFT JOIN LATERAL (
+              SELECT s.id_solicitud, s.estatus, s.id_empresa FROM solicitud_interes s
+               WHERE s.id_alumno = al.id_alumno AND s.estatus IN ('PENDIENTE', 'EN_PROCESO', 'ACEPTADA')
+               ORDER BY s.fecha_solicitud DESC, s.id_solicitud DESC LIMIT 1) sol ON true
       WHERE ${SIN_ASIGNACION_ACTIVA}
       ORDER BY al.matricula`,
   )

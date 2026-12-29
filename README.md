@@ -65,7 +65,7 @@ Tres pasos, porque los datos cruzan servicios. Comparten `seed-map.json` (por om
 | 1 | academy | `npm run seed:1` | Formatos y escalas (si faltan) y el catálogo del Anexo C: 4 programas, 93 asignaturas con IE/UE y 14 competencias |
 |   |         | `npm run seed:1 -- --demo` | Lo anterior más dos unidades económicas de demostración |
 | 2 | personal | `DEMO_PASSWORD='…' npm run seed:2` | Cuentas de demo: 2 Mentores de UE, 1 Mentor Académico y 3 alumnos (`*.demo@uttec.test`) |
-| 3 | academy | `npm run seed:3` | Perfiles de los alumnos, una solicitud abierta y una asignación completa (mentores, materias IE y UE, formatos) |
+| 3 | academy | `npm run seed:3` | Perfiles de los alumnos, una solicitud abierta, las evaluaciones de ingreso de alumno1 y su asignación completa (mentores, materias del cuatrimestre siguiente, formatos). Si el programa no tiene materias en ese cuatrimestre, se lo pone a 4 de demostración |
 
 - `db/seeds/anexo_c.json` es la transcripción del Anexo C de la propuesta técnica. **Es un borrador por validar con
   Control Escolar**: sus `advertencias`, las competencias con `revisar: true` (límite entre las competencias 2 y 3 de
@@ -93,7 +93,7 @@ Tres pasos, porque los datos cruzan servicios. Comparten `seed-map.json` (por om
 | GET | `/enlace/dashboard` | Enlace + `dashboard:ver`. Indicadores del panel |
 | GET | `/enlace/solicitudes?estatus=` | Enlace + `solicitudes:gestionar`. Con el nombre del alumno desde personal |
 | PUT | `/enlace/solicitudes/:id` | Ídem. `{ estatus }`; reabrir no puede dejar al alumno con dos abiertas (409) |
-| GET | `/enlace/alumnos-sin-asignar` | Enlace + `asignaciones:gestionar`. Alumnos activos sin asignación activa y la empresa que pidieron |
+| GET | `/enlace/alumnos-sin-asignar` | Enlace + `asignaciones:gestionar`. Alumnos activos sin asignación activa, su solicitud vigente (abierta o aceptada), la empresa que pidieron y el dictamen de sus evaluaciones de ingreso (solo un APTO se asigna) |
 | GET / POST / PUT | `/enlace/programas`, `/enlace/programas/:id` | Enlace + `catalogos:administrar`. Versión 2020 o 2024 (escalas de la propuesta técnica §9.5) |
 | GET / POST / PUT | `/enlace/asignaturas?programa=`, `/enlace/asignaturas/:id` | Ídem. No se crean en programas inactivos |
 | GET | `/mis-asignaciones` | JWT. Las asignaciones con las que el usuario tiene relación |
@@ -116,7 +116,7 @@ Tres pasos, porque los datos cruzan servicios. Comparten `seed-map.json` (por om
 | GET / POST | `/enlace/planeacion?asignatura=`, `/enlace/planeacion` | Ídem. Temas por asignatura y parcial (1 a 3); el orden se asigna al final del parcial |
 | PUT / DELETE | `/enlace/planeacion/:id` | Ídem |
 | GET | `/enlace/asignaciones?estatus=` | Enlace + `asignaciones:gestionar`. Con nombres de alumno y mentores desde personal |
-| POST | `/enlace/asignaciones` | Ídem. Crea la asignación, sus materias, los formatos K, L, M, O y Ñ ×3 parciales; acepta la solicitud abierta a esa empresa |
+| POST | `/enlace/asignaciones` | Ídem. El Mentor de UE lo pone el servicio; valida cuatrimestre, duración y materias según el plan (ver *Asignaciones*). Crea la asignación, sus materias, los formatos K, L, M, O y Ñ ×3 parciales; acepta la solicitud abierta a esa empresa |
 | PUT | `/enlace/asignaciones/:id/mentores` | Ídem. `{ id_personal_dual?, id_mentor_ue? }`, validados contra personal |
 | PUT | `/enlace/asignaciones/:id/estatus` | Ídem. `ACTIVA`, `FINALIZADA` o `CANCELADA`; recalcula el cupo libre |
 | GET | `/enlace/asignaciones/:id/bitacora` | Ídem. Historial de la asignación |
@@ -168,6 +168,12 @@ Tres pasos, porque los datos cruzan servicios. Comparten `seed-map.json` (por om
   sumar y restar.
 - **Mentores**: se validan con `GET /internal/personal-dual/:id` antes de abrir la transacción: tipo correcto, cuenta
   activa y, el de UE, de la misma empresa.
+- **Mentor de UE por defecto**: no se elige. El alta guarda el primero con cuenta activa de la unidad económica (409 si no
+  tiene) y otro `id_mentor_ue` responde 400, también en el PUT de mentores.
+- **Unidad económica**: si la solicitud vigente del alumno está ACEPTADA, solo se asigna a esa empresa (409), salvo que ya
+  no tenga cupo o esté inactiva.
+- **Estancia**: cuatrimestre posterior al que cursa el alumno, materias solo de ese cuatrimestre (`ubicacion`) y duración
+  de 3 a 5 cuatrimestres en la versión 2020 y de 3 a 7 en la 2024. Se guarda como "N cuatrimestres".
 - **Bitácora** (`bitacora_asignacion`, propuesta técnica §6.1 y §13): alta, cambio de mentor y cambio de estatus,
   con el `id_cat_user` de quien lo hizo. Repetir un cambio sin efecto no agrega entradas.
 - Cambios respecto al boceto: además de "una por cuatrimestre", ahora no se permite una segunda asignación activa,

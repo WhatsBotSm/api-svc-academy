@@ -5,6 +5,7 @@ import { resolver } from '../funciones/personal/clientePersonal.js'
 import { HttpError } from '../funciones/utilerias/httpError.js'
 import { validarCambioPrograma, validarCuatrimestrePorPlan, validarPerfilAlumno } from '../funciones/validaciones/alumnos.js'
 import { validarId } from '../funciones/validaciones/comunes.js'
+import { dictamenDe } from './evaluacionesIngreso.js'
 import { resolverNombres } from './personas.js'
 
 const MENSAJES_DUPLICADO = {
@@ -110,9 +111,17 @@ export async function crearPerfilDe(body, idTrackingReq) {
 // GET /enlace/alumnos
 export const listarPerfiles = () => alumnoDao.listar()
 
-// GET /enlace/alumnos-sin-asignar (con el nombre del alumno desde personal)
+// GET /enlace/alumnos-sin-asignar (con el nombre del alumno desde personal y el dictamen de sus
+// evaluaciones de ingreso: solo un alumno APTO puede asignarse a una unidad económica)
 export async function listarSinAsignar(idTrackingReq) {
   const filas = await alumnoDao.listarSinAsignar()
-  const nombres = await resolverNombres({ persona_ids: filas.map((f) => f.id_persona) }, idTrackingReq)
-  return filas.map((f) => ({ ...f, alumno: nombres.persona(f.id_persona) }))
+  const [nombres, dictamenes] = await Promise.all([
+    resolverNombres({ persona_ids: filas.map((f) => f.id_persona) }, idTrackingReq),
+    Promise.all(filas.map((f) => dictamenDe(f.id_alumno))),
+  ])
+  return filas.map((f, i) => ({
+    ...f,
+    alumno: nombres.persona(f.id_persona),
+    dictamen: { estatus: dictamenes[i].estatus, motivo: dictamenes[i].motivo },
+  }))
 }

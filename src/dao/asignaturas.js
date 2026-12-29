@@ -32,6 +32,13 @@ export const versionDePrograma = async (idAsignatura, x = db) =>
     [idAsignatura],
   ))?.version ?? null
 
+// Cuántas de esas asignaturas son del cuatrimestre (ubicacion es texto: "7", "7º"…)
+export const contarDeCuatrimestre = async (ids, cuatrimestre, x = db) =>
+  (await x.one(
+    `SELECT COUNT(*)::int AS n FROM asignatura WHERE id_asignatura = ANY($1::int[]) AND ubicacion ~ $2`,
+    [ids, `^\\s*0*${cuatrimestre}(\\D|$)`],
+  )).n
+
 // Cuántas de esas asignaturas pertenecen al programa (para validar las materias de una asignación)
 export const contarDePrograma = async (ids, idPrograma, x = db) =>
   (await x.one(

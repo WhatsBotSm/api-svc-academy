@@ -72,7 +72,12 @@ export async function indicadoresEnlace(x = db) {
 // interbloqueos entre altas y cambios de estatus simultáneos.
 
 export const bloquearAlumno = (idAlumno, x) =>
-  x.one(`SELECT id_alumno, id_cat_programa_educativo, estatus FROM alumno WHERE id_alumno = $1 FOR UPDATE`, [idAlumno])
+  x.one(
+    `SELECT al.id_alumno, al.id_cat_programa_educativo, al.estatus, al.cuatrimestre_actual, prog.version
+       FROM alumno al JOIN cat_programa_educativo prog USING (id_cat_programa_educativo)
+      WHERE al.id_alumno = $1 FOR UPDATE OF al`,
+    [idAlumno],
+  )
 
 export const bloquearEmpresa = (idEmpresa, x) =>
   x.one(`SELECT id_empresa, activo, cupo_actual FROM empresa WHERE id_empresa = $1 FOR UPDATE`, [idEmpresa])

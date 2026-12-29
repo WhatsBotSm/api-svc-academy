@@ -82,6 +82,17 @@ export const detalle = (id, x = db) =>
     [id],
   )
 
+// Solicitud más reciente que sigue viva (abierta o ya aceptada), la misma que ve el Enlace en alumnos sin asignar,
+// y si su unidad económica todavía puede recibir al alumno
+export const vigenteDeAlumno = (idAlumno, x = db) =>
+  x.one(
+    `SELECT s.id_solicitud, s.estatus, s.id_empresa, e.razon_social AS empresa, (e.activo AND e.cupo_actual > 0) AS empresa_disponible
+       FROM solicitud_interes s JOIN empresa e USING (id_empresa)
+      WHERE s.id_alumno = $1 AND s.estatus IN ('PENDIENTE', 'EN_PROCESO', 'ACEPTADA')
+      ORDER BY s.fecha_solicitud DESC, s.id_solicitud DESC LIMIT 1`,
+    [idAlumno],
+  )
+
 export const buscarPorId = (id, x = db) =>
   x.one(`SELECT id_solicitud, id_alumno, estatus FROM solicitud_interes WHERE id_solicitud = $1`, [id])
 

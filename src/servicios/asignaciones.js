@@ -2,11 +2,12 @@ import { db } from '../configuraciones/baseDatos.js'
 import * as asignacionesDao from '../dao/asignaciones.js'
 import * as asignaturasDao from '../dao/asignaturas.js'
 import * as expedienteDao from '../dao/expediente.js'
+import * as solicitudesDao from '../dao/solicitudes.js'
 import { calificacionesPorParcial } from '../funciones/evaluacion/calificaciones.js'
-import { obtenerPersonalDual } from '../funciones/personal/clientePersonal.js'
+import { listarPersonalDual, obtenerPersonalDual } from '../funciones/personal/clientePersonal.js'
 import { HttpError } from '../funciones/utilerias/httpError.js'
 import { validarId } from '../funciones/validaciones/comunes.js'
-import { validarAsignacion, validarEstatusAsignacion, validarMentores } from '../funciones/validaciones/asignaciones.js'
+import { validarAsignacion, validarEstanciaPorPlan, validarEstatusAsignacion, validarMentores } from '../funciones/validaciones/asignaciones.js'
 import { exigirPuedeContinuar } from './evaluacionesIngreso.js'
 import { resolverNombres } from './personas.js'
 
@@ -70,11 +71,22 @@ async function validarMentor(idPersonalDual, tipo, idEmpresa, idTrackingReq) {
   }
 }
 
+// El Mentor de UE no se elige: es el primero con cuenta activa de la unidad económica. null si no tiene.
+async function mentorDeEmpresa(idEmpresa, idTrackingReq) {
+  const mentores = (await listarPersonalDual({ tipo: 'MENTOR_UE', id_empresa: idEmpresa }, idTrackingReq)) ?? []
+  return mentores.filter((m) => m.activo).sort((a, b) => a.id_personal_dual - b.id_personal_dual)[0]?.id_personal_dual ?? null
+}
+
+const exigirMentorDeEmpresa = (idMentorUe, idDeEmpresa) => {
+  if (idMentorUe !== idDeEmpresa) throw new HttpError(400, 'El Mentor de UE no se puede elegir: es el que tiene registrado la unidad económica')
+}
+
 // POST /enlace/asignaciones (propuesta técnica §9.1: al formalizar la asignación se generan las
 // estructuras de evaluación del cuatrimestre: K, L, M, O y un reporte Ñ por cada uno de los 3 parciales).
 export async function crearAsignacion(user, body, idTrackingReq) {
   const d = validarAsignacion(body)
   if (d.id_mentor_ue) await validarMentor(d.id_mentor_ue, 'MENTOR_UE', d.id_empresa, idTrackingReq)
+  const idMentorUe = await mentorDeEmpresa(d.id_empresa, idTrackingReq)
   if (d.id_personal_dual) await validarMentor(d.id_personal_dual, 'MENTOR_ACADEMICO', null, idTrackingReq)
 
   return db.tx(async (t) => {
@@ -84,6 +96,7 @@ export async function crearAsignacion(user, body, idTrackingReq) {
     // Solo se asigna a un alumno apto: con todas sus evaluaciones de ingreso registradas, sin NA y con promedio
     // suficiente. Va después de buscar al alumno para que uno inexistente responda 404 y no 409.
     await exigirPuedeContinuar(d.id_alumno, { exigirApto: true })
+    validarEstanciaPorPlan(d, alumno)
     if (await asignacionesDao.activaDeAlumno(d.id_alumno, t)) throw new HttpError(409, 'El alumno ya tiene una asignación activa')
     if (await asignacionesDao.vigenteEnCuatrimestre(d.id_alumno, d.cuatrimestre, t)) {
       throw new HttpError(409, 'El alumno ya tiene una asignación en ese cuatrimestre')
@@ -92,6 +105,13 @@ export async function crearAsignacion(user, body, idTrackingReq) {
     const empresa = await asignacionesDao.bloquearEmpresa(d.id_empresa, t)
     if (!empresa || !empresa.activo) throw new HttpError(404, 'Unidad económica no encontrada o inactiva')
     if (empresa.cupo_actual <= 0) throw new HttpError(409, 'La unidad económica no tiene cupo disponible')
+    // Aceptado en la unidad económica que eligió: va a esa, salvo que ya no tenga cupo o esté inactiva
+    const solicitud = await solicitudesDao.vigenteDeAlumno(d.id_alumno, t)
+    if (solicitud?.estatus === 'ACEPTADA' && solicitud.empresa_disponible && solicitud.id_empresa !== d.id_empresa) {
+      throw new HttpError(409, `El alumno fue aceptado en ${solicitud.empresa}; para asignarlo a otra unidad económica cambia primero el estatus de su solicitud`)
+    }
+    if (!idMentorUe) throw new HttpError(409, 'La unidad económica no tiene un Mentor de UE con cuenta activa')
+    if (d.id_mentor_ue) exigirMentorDeEmpresa(d.id_mentor_ue, idMentorUe)
 
     if (d.id_iniciativa_empresa) {
       const ini = await asignacionesDao.bloquearIniciativa(d.id_iniciativa_empresa, t)
@@ -103,6 +123,9 @@ export async function crearAsignacion(user, body, idTrackingReq) {
 
     const validas = await asignaturasDao.contarDePrograma(d.ids_asignaturas, alumno.id_cat_programa_educativo, t)
     if (validas !== d.ids_asignaturas.length) throw new HttpError(400, 'Hay materias que no pertenecen al programa educativo del alumno')
+    if ((await asignaturasDao.contarDeCuatrimestre(d.ids_asignaturas, d.cuatrimestre, t)) !== d.ids_asignaturas.length) {
+      throw new HttpError(400, `Hay materias que no son del ${d.cuatrimestre}º cuatrimestre`)
+    }
 
     const claves = new Set((await asignacionesDao.catalogoFormatos(t)).map((f) => f.clave))
     const faltan = CLAVES_FORMATO.filter((c) => !claves.has(c))
@@ -111,7 +134,10 @@ export async function crearAsignacion(user, body, idTrackingReq) {
       throw new HttpError(500, 'Falta cargar el catálogo de formatos (K, L, M, Ñ y O); avisa al administrador')
     }
 
-    const a = await asignacionesDao.crear(d, alumno.id_cat_programa_educativo, t)
+    const a = await asignacionesDao.crear(
+      { ...d, id_mentor_ue: idMentorUe, duracion_estancia_dual: `${d.cuatrimestres_estancia} cuatrimestres` },
+      alumno.id_cat_programa_educativo, t,
+    )
     await asignacionesDao.agregarAsignaturas(a.id_asignacion, d.ids_asignaturas, t)
     await asignacionesDao.crearFormatos(a.id_asignacion, t)
     await asignacionesDao.recalcularCupo(d.id_empresa, t)
@@ -128,7 +154,10 @@ export async function cambiarMentores(user, idTexto, body, idTrackingReq) {
   const d = validarMentores(body)
   const actual = await asignacionesDao.buscar(id)
   if (!actual) throw new HttpError(404, 'Asignación no encontrada')
-  if (d.id_mentor_ue) await validarMentor(d.id_mentor_ue, 'MENTOR_UE', actual.id_empresa, idTrackingReq)
+  if (d.id_mentor_ue) {
+    await validarMentor(d.id_mentor_ue, 'MENTOR_UE', actual.id_empresa, idTrackingReq)
+    exigirMentorDeEmpresa(d.id_mentor_ue, await mentorDeEmpresa(actual.id_empresa, idTrackingReq))
+  }
   if (d.id_personal_dual) await validarMentor(d.id_personal_dual, 'MENTOR_ACADEMICO', null, idTrackingReq)
 
   return db.tx(async (t) => {

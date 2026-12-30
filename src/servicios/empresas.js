@@ -49,16 +49,13 @@ export async function actualizarMiEmpresa(user, b) {
   return miEmpresa(user)
 }
 
-// GET /mentor-ue/contactos: mentor académico y responsable de su unidad económica (null si no se han capturado)
+// GET /mentor-ue/contactos: responsable de su unidad económica (null si no se ha capturado)
 export async function misContactos(user) {
   const filas = await empresasDao.contactosDe(empresaDe(user))
-  const de = (tipo) => {
-    const fila = filas.find((f) => f.tipo === tipo)
-    if (!fila) return null
-    const { tipo: _tipo, ...contacto } = fila
-    return contacto
-  }
-  return { mentor_academico: de('MENTOR_ACADEMICO'), responsable: de('RESPONSABLE') }
+  const fila = filas.find((f) => f.tipo === 'RESPONSABLE')
+  if (!fila) return { responsable: null }
+  const { tipo: _tipo, ...responsable } = fila
+  return { responsable }
 }
 
 // PUT /mentor-ue/contactos

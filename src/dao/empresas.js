@@ -90,7 +90,7 @@ export const buscarActiva = (id, x = db) =>
 export const contarConCupo = async (x = db) =>
   (await x.one(`SELECT COUNT(*)::int AS n FROM empresa WHERE activo AND cupo_actual > 0`)).n
 
-// Contactos de la unidad económica (migración 006): MENTOR_ACADEMICO y RESPONSABLE
+// Contactos de la unidad económica (migración 006). Hoy solo se usa RESPONSABLE
 export const contactosDe = (id, x = db) =>
   x.all(`SELECT tipo, grado_academico, nombre_completo, telefono, correo FROM contacto_empresa WHERE id_empresa = $1`, [id])
 

@@ -44,7 +44,7 @@ Cada archivo trae en su encabezado las consultas de comprobación que deben devo
 | 003 | Tabla `evaluacion_ingreso`: las cinco evaluaciones de ingreso del alumno (psicométrico, inglés, entrevista, razonamiento lógico-matemático, recursos informáticos) que el Enlace califica con la escala 2020/2024 de `cat_escala`. Sin fila = pendiente; SE cuenta como registrada. Cualquier NA = no apto; con todas registradas el promedio debe alcanzar SA (2020) o R (2024). Un alumno no apto no puede pasar su solicitud a EN_PROCESO/ACEPTADA, ni enviar solicitudes, ni ser asignado (para aceptar o asignar debe ser apto). Tabla `bitacora_cambio_programa`: el alumno no cambia su plan; solo el Enlace, con razón obligatoria. **Aplicada en el servidor el 2026-12-22** |
 | 004 | `asignatura.evidencia`: evidencia o producto de la asignatura, `PORTAFOLIO_EVIDENCIAS` o `REPORTE_TECNICO`. El reporte técnico solo se permite en el cuatrimestre 11 (versión 2020) o 10 (versión 2024); esa regla la valida el servicio. Las existentes quedan sin definir (NULL). **Aplicada en el servidor el 2026-12-22** |
 | 005 | `solicitud_interes.respuesta`, `fecha_respuesta` e `id_cat_user_respuesta` (resultado de la entrevista con la unidad económica) y `asignacion.proyecto_alumno` (nombre del proyecto si no hay iniciativa) |
-| 006 | Tabla `contacto_empresa`: mentor académico y responsable de cada unidad económica, capturados por el Mentor de UE en su perfil. No crean ni cambian cuentas |
+| 006 | Tabla `contacto_empresa`: responsable de cada unidad económica (admite también mentor académico, sin uso), capturado por el Mentor de UE en su perfil. No crean ni cambian cuentas |
 
 ## Estructura
 
@@ -132,7 +132,7 @@ Tres pasos, porque los datos cruzan servicios. Comparten `seed-map.json` (por om
 | POST | `/enlace/empresas` | Ídem. Solo el alta (razón social) para vincular al Mentor de UE; el resto lo captura la UE |
 | PUT | `/enlace/empresas/:id/estatus` | Ídem. Activa o desactiva la unidad económica (`{ activo }`) |
 | GET / PUT | `/mentor-ue/empresa` | Rol MENTOR_UE. Información de su propia unidad económica; el PUT recalcula el cupo libre. Cupo total de 0 a 10. `apoyos` es una lista de `TRANSPORTE`, `COMEDOR`, `ECONOMICO`, `OTRO` (con `apoyo_otro`) o solo `NINGUNO`, que deja el monto en null (N/A) |
-| GET / PUT | `/mentor-ue/contactos` | Ídem. `{ mentor_academico, responsable }`, cada uno `{ grado_academico, nombre_completo, telefono, correo }` o null. El nombre es obligatorio si se captura otro dato |
+| GET / PUT | `/mentor-ue/contactos` | Ídem. `{ responsable }`: `{ grado_academico, nombre_completo, telefono, correo }` o null. El nombre es obligatorio si se captura otro dato |
 | POST | `/mentor-ue/iniciativas` | Rol MENTOR_UE. Nueva iniciativa (proyecto) de su empresa |
 | PUT / DELETE | `/mentor-ue/iniciativas/:id` | Rol MENTOR_UE, solo de su empresa. No se borra una iniciativa que ya tuvo asignaciones (409) |
 

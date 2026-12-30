@@ -97,7 +97,7 @@ export function validarIniciativa(b = {}) {
   return d
 }
 
-// PUT /mentor-ue/contactos: { mentor_academico, responsable }. Un contacto con todo vacío queda en null (se quita).
+// PUT /mentor-ue/contactos: { responsable }. Un contacto con todo vacío queda en null (se quita).
 const REGEX_CORREO = /^\S+@\S+\.\S+$/
 function validarContacto(c, quien) {
   const d = {
@@ -114,6 +114,5 @@ function validarContacto(c, quien) {
   return d
 }
 export const validarContactos = (b = {}) => ({
-  MENTOR_ACADEMICO: validarContacto(b.mentor_academico, 'mentor académico'),
   RESPONSABLE: validarContacto(b.responsable, 'responsable de la unidad económica'),
 })

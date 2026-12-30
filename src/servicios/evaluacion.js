@@ -76,6 +76,7 @@ export async function calificar(user, idTexto, body = {}) {
     if (rel.estatus === 'BORRADOR' || rel.estatus_evaluacion === 'EVALUADO') {
       throw new HttpError(409, 'El reporte aún no se envía o la evaluación de ese parcial ya está cerrada')
     }
+    await exigirAnterioresCerrados(rel, t)
     const escala = await expedienteDao.escalaDe(act.id_asignacion, t)
     if (desempeno !== null && !escala.some((e) => e.codigo === desempeno)) {
       throw new HttpError(400, 'Nivel de desempeño no válido para la versión del programa del alumno')
@@ -86,12 +87,20 @@ export async function calificar(user, idTexto, body = {}) {
   })
 }
 
+// Los parciales se evalúan en orden: el 2 se abre con el 1 cerrado y el 3 con el 2
+async function exigirAnterioresCerrados(rel, t) {
+  const abiertos = await actividadesDao.parcialesAnterioresAbiertos(rel.id_asignacion, rel.parcial, t)
+  if (abiertos.length) throw new HttpError(409, `Primero cierra el parcial ${abiertos[0].parcial}: los parciales se evalúan en orden`)
+}
+
 async function formatoNDelMentor(user, idTexto, t) {
   const rel = await formatosDao.bloquear(validarId(idTexto, 'id_rel'), t)
   if (!rel) throw new HttpError(404, 'Formato no encontrado')
   await exigirMentorUe(user, rel.id_asignacion, t)
   if (rel.clave !== 'N') throw new HttpError(400, 'Esto aplica al reporte de actividades (Ñ)')
   if (rel.estatus_evaluacion === 'EVALUADO') throw new HttpError(409, 'La evaluación de ese parcial ya está cerrada')
+  if (rel.estatus === 'BORRADOR') throw new HttpError(409, 'El alumno aún no envía el reporte')
+  await exigirAnterioresCerrados(rel, t)
   return rel
 }
 
@@ -105,9 +114,6 @@ export async function retroalimentar(user, idTexto, body) {
 export async function cerrarParcial(user, idTexto) {
   return db.tx(async (t) => {
     const rel = await formatoNDelMentor(user, idTexto, t)
-    if (rel.estatus === 'BORRADOR') throw new HttpError(409, 'El alumno aún no envía el reporte')
-    const abiertos = await actividadesDao.parcialesAnterioresAbiertos(rel.id_asignacion, rel.parcial, t)
-    if (abiertos.length) throw new HttpError(409, `Primero cierra el parcial ${abiertos[0].parcial}: los parciales se evalúan en orden`)
     const c = await actividadesDao.conteoParcial(rel.id_asignacion, rel.parcial, t)
     if (c.total === 0 || c.ue_sin_calificar > 0) throw new HttpError(422, 'Califica todas las actividades de asignaturas UE antes de cerrar la evaluación')
     if (!rel.retroalimentacion?.trim()) throw new HttpError(422, 'Escribe la retroalimentación general del parcial')

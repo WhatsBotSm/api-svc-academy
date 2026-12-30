@@ -132,7 +132,7 @@ Tres pasos, porque los datos cruzan servicios. Comparten `seed-map.json` (por om
 | POST | `/enlace/empresas` | Ídem. Solo el alta (razón social) para vincular al Mentor de UE; el resto lo captura la UE |
 | PUT | `/enlace/empresas/:id/estatus` | Ídem. Activa o desactiva la unidad económica (`{ activo }`) |
 | GET / PUT | `/mentor-ue/empresa` | Rol MENTOR_UE. Información de su propia unidad económica; el PUT recalcula el cupo libre. Cupo total de 0 a 10. `apoyos` es una lista de `TRANSPORTE`, `COMEDOR`, `ECONOMICO`, `OTRO` (con `apoyo_otro`) o solo `NINGUNO`, que deja el monto en null (N/A) |
-| GET / PUT | `/mentor-ue/contactos` | Ídem. `{ responsable }`: `{ grado_academico, nombre_completo, telefono, correo }` o null. El nombre es obligatorio si se captura otro dato |
+| GET / PUT | `/mentor-ue/contactos` | Ídem. `{ responsable }`: `{ grado_academico, nombre_completo, telefono, correo }` o null. El nombre (con apellido) es obligatorio si se captura otro dato; teléfono de 10 dígitos; nombre y grado sin números |
 | POST | `/mentor-ue/iniciativas` | Rol MENTOR_UE. Nueva iniciativa (proyecto) de su empresa |
 | PUT / DELETE | `/mentor-ue/iniciativas/:id` | Rol MENTOR_UE, solo de su empresa. No se borra una iniciativa que ya tuvo asignaciones (409) |
 
@@ -151,7 +151,8 @@ Tres pasos, porque los datos cruzan servicios. Comparten `seed-map.json` (por om
 
 - **Solo asignaturas UE** (Anexo C y §6, migración 002): el Mentor de UE no califica actividades de asignaturas IE ni
   sin clasificar; no cuentan para "todas calificadas" ni para el cierre del formato O.
-- **Parciales en orden** (§9.3): el parcial 2 se cierra con el 1 cerrado y el 3 con el 2. Un parcial cerrado no se
+- **Parciales en orden** (§9.3): el parcial 2 se califica y se cierra con el 1 cerrado, y el 3 con el 2 (409 si no); además el alumno debe haber
+  enviado el reporte de ese parcial. Un parcial cerrado no se
   vuelve a calificar ni cambia su retroalimentación.
 - El formato O sugiere el nivel más cercano al promedio de los parciales; la calificación final la decide el Mentor.
 - Calificar, cerrar, editar actividades y enviar el reporte bloquean la misma fila del formato, así que no se cruzan.

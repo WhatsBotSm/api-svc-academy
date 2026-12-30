@@ -19,22 +19,42 @@ function fechaOpcional(v, nombre) {
   return v
 }
 
+export const CUPO_MAXIMO = 10
+function validarCupo(v) {
+  const n = validarEntero(v ?? 0, 'Cupo total')
+  if (n > CUPO_MAXIMO) throw new HttpError(400, `El cupo total es de máximo ${CUPO_MAXIMO} alumnos`)
+  return n
+}
+
+// Tipos de apoyo: llegan los códigos y, con OTRO, su descripción. Se guardan como texto legible en empresa.apoyos,
+// que es lo que se muestra y sale en los formatos. NINGUNO excluye a los demás.
+const APOYOS = { TRANSPORTE: 'Transporte', COMEDOR: 'Comedor', ECONOMICO: 'Económico', OTRO: 'Otro', NINGUNO: 'Ninguno' }
+function validarApoyos(tipos, otro) {
+  if (tipos === undefined || tipos === null) return null
+  if (!Array.isArray(tipos) || tipos.some((t) => !Object.hasOwn(APOYOS, t))) throw new HttpError(400, 'Tipo de apoyo inválido')
+  if (tipos.includes('NINGUNO') && tipos.some((t) => t !== 'NINGUNO')) throw new HttpError(400, '«Ninguno» no se combina con otros apoyos')
+  const detalle = opcional(otro)
+  if (tipos.includes('OTRO') && !detalle) throw new HttpError(400, 'Especifica cuál es el otro apoyo')
+  validarLargos([['El otro apoyo', detalle, 200]])
+  return Object.keys(APOYOS).filter((t) => tipos.includes(t)).map((t) => (t === 'OTRO' ? `Otro: ${detalle}` : APOYOS[t])).join(', ') || null
+}
+
 // PUT /mentor-ue/empresa: la Unidad Económica reemplaza todos sus datos (no su estatus activo/inactivo)
 export function validarEmpresa(b = {}) {
   const d = {
     razon_social: texto(b.razon_social),
     direccion: opcional(b.direccion),
     telefono: opcional(b.telefono),
-    cupo_total_alumno: validarEntero(b.cupo_total_alumno ?? 0, 'Cupo total', { min: 0, max: 10000 }),
-    apoyos: opcional(b.apoyos),
+    cupo_total_alumno: validarCupo(b.cupo_total_alumno),
+    apoyos: validarApoyos(b.apoyos, b.apoyo_otro),
     horarios: opcional(b.horarios),
-    monto: montoOpcional(b.monto),
+    monto: b.apoyos?.includes?.('NINGUNO') ? null : montoOpcional(b.monto), // sin apoyos el monto es N/A
     activo: null, // solo el Enlace activa o desactiva (PUT /enlace/empresas/:id/estatus)
   }
   if (!d.razon_social) throw new HttpError(400, 'La razón social es obligatoria')
   validarLargos([
     ['La razón social', d.razon_social, 250], ['La dirección', d.direccion, 300], ['El teléfono', d.telefono, 30],
-    ['Los apoyos', d.apoyos, 5000], ['Los horarios', d.horarios, 5000],
+    ['Los horarios', d.horarios, 5000],
   ])
   return d
 }

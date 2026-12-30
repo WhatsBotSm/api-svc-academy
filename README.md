@@ -131,7 +131,7 @@ Tres pasos, porque los datos cruzan servicios. Comparten `seed-map.json` (por om
 | GET | `/enlace/empresas` | Enlace + `catalogos:administrar`. Unidades económicas con sus iniciativas |
 | POST | `/enlace/empresas` | Ídem. Solo el alta (razón social) para vincular al Mentor de UE; el resto lo captura la UE |
 | PUT | `/enlace/empresas/:id/estatus` | Ídem. Activa o desactiva la unidad económica (`{ activo }`) |
-| GET / PUT | `/mentor-ue/empresa` | Rol MENTOR_UE. Información de su propia unidad económica; el PUT recalcula el cupo libre |
+| GET / PUT | `/mentor-ue/empresa` | Rol MENTOR_UE. Información de su propia unidad económica; el PUT recalcula el cupo libre. Cupo total de 0 a 10. `apoyos` es una lista de `TRANSPORTE`, `COMEDOR`, `ECONOMICO`, `OTRO` (con `apoyo_otro`) o solo `NINGUNO`, que deja el monto en null (N/A) |
 | GET / PUT | `/mentor-ue/contactos` | Ídem. `{ mentor_academico, responsable }`, cada uno `{ grado_academico, nombre_completo, telefono, correo }` o null. El nombre es obligatorio si se captura otro dato |
 | POST | `/mentor-ue/iniciativas` | Rol MENTOR_UE. Nueva iniciativa (proyecto) de su empresa |
 | PUT / DELETE | `/mentor-ue/iniciativas/:id` | Rol MENTOR_UE, solo de su empresa. No se borra una iniciativa que ya tuvo asignaciones (409) |

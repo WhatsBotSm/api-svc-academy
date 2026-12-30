@@ -99,6 +99,9 @@ export function validarIniciativa(b = {}) {
 
 // PUT /mentor-ue/contactos: { responsable }. Un contacto con todo vacío queda en null (se quita).
 const REGEX_CORREO = /^\S+@\S+\.\S+$/
+const REGEX_LETRAS = /^\p{L}[\p{L}\s.'’-]*$/u
+const REGEX_GRADO = /^\p{L}[\p{L}\s.,()/-]*$/u
+const REGEX_TELEFONO = /^\d{10}$/
 function validarContacto(c, quien) {
   const d = {
     grado_academico: opcional(c?.grado_academico), nombre_completo: opcional(c?.nombre_completo),
@@ -106,6 +109,9 @@ function validarContacto(c, quien) {
   }
   if (!Object.values(d).some(Boolean)) return null
   if (!d.nombre_completo) throw new HttpError(400, `Escribe el nombre completo del ${quien}`)
+  if (!REGEX_LETRAS.test(d.nombre_completo) || !/\s/.test(d.nombre_completo)) throw new HttpError(400, `El nombre del ${quien} debe llevar nombre y apellido, solo con letras`)
+  if (d.grado_academico && !REGEX_GRADO.test(d.grado_academico)) throw new HttpError(400, `El grado académico del ${quien} solo lleva letras`)
+  if (d.telefono && !REGEX_TELEFONO.test(d.telefono)) throw new HttpError(400, `El teléfono del ${quien} debe tener 10 dígitos`)
   if (d.correo && !REGEX_CORREO.test(d.correo)) throw new HttpError(400, `El correo del ${quien} es inválido`)
   validarLargos([
     [`El grado académico del ${quien}`, d.grado_academico, 100], [`El nombre del ${quien}`, d.nombre_completo, 250],

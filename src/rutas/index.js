@@ -62,6 +62,8 @@ router.put('/enlace/empresas/:id/estatus', ...catalogos, controllers.enlace.camb
 const unidadEconomica = [middlewares.verificaToken, middlewares.requiereRol('MENTOR_UE')]
 router.get('/mentor-ue/empresa', ...unidadEconomica, controllers.unidadEconomica.miEmpresa)
 router.put('/mentor-ue/empresa', ...unidadEconomica, controllers.unidadEconomica.actualizarMiEmpresa)
+router.get('/mentor-ue/contactos', ...unidadEconomica, controllers.unidadEconomica.misContactos)
+router.put('/mentor-ue/contactos', ...unidadEconomica, controllers.unidadEconomica.actualizarContactos)
 router.post('/mentor-ue/iniciativas', ...unidadEconomica, controllers.unidadEconomica.crearIniciativa)
 router.put('/mentor-ue/iniciativas/:id', ...unidadEconomica, controllers.unidadEconomica.actualizarIniciativa)
 router.delete('/mentor-ue/iniciativas/:id', ...unidadEconomica, controllers.unidadEconomica.eliminarIniciativa)

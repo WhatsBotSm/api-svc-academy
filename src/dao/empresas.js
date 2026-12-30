@@ -89,3 +89,18 @@ export const buscarActiva = (id, x = db) =>
 
 export const contarConCupo = async (x = db) =>
   (await x.one(`SELECT COUNT(*)::int AS n FROM empresa WHERE activo AND cupo_actual > 0`)).n
+
+// Contactos de la unidad económica (migración 006). Hoy solo se usa RESPONSABLE
+export const contactosDe = (id, x = db) =>
+  x.all(`SELECT tipo, grado_academico, nombre_completo, telefono, correo FROM contacto_empresa WHERE id_empresa = $1`, [id])
+
+export const guardarContacto = (id, tipo, c, x) =>
+  x.query(
+    `INSERT INTO contacto_empresa (id_empresa, tipo, grado_academico, nombre_completo, telefono, correo)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     ON CONFLICT (id_empresa, tipo) DO UPDATE SET grado_academico = $3, nombre_completo = $4, telefono = $5, correo = $6,
+            fecha_actualizacion = NOW()`,
+    [id, tipo, c.grado_academico, c.nombre_completo, c.telefono, c.correo],
+  )
+
+export const borrarContacto = (id, tipo, x) => x.query(`DELETE FROM contacto_empresa WHERE id_empresa = $1 AND tipo = $2`, [id, tipo])

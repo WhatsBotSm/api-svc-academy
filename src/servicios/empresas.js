@@ -2,7 +2,7 @@ import { db } from '../configuraciones/baseDatos.js'
 import * as empresasDao from '../dao/empresas.js'
 import { HttpError } from '../funciones/utilerias/httpError.js'
 import { validarId } from '../funciones/validaciones/comunes.js'
-import { validarAltaEmpresa, validarEmpresa, validarEstatusEmpresa, validarIniciativa } from '../funciones/validaciones/empresas.js'
+import { validarAltaEmpresa, validarContactos, validarEmpresa, validarEstatusEmpresa, validarIniciativa } from '../funciones/validaciones/empresas.js'
 
 // Reparto de responsabilidades: el Enlace consulta las unidades económicas, las da de alta (razón social,
 // para poder vincular a su Mentor de UE) y las activa o desactiva. La información de la empresa y sus
@@ -47,6 +47,32 @@ export async function actualizarMiEmpresa(user, b) {
     await empresasDao.actualizar(id, d, await empresasDao.contarAsignacionesActivas(id, t), t)
   })
   return miEmpresa(user)
+}
+
+// GET /mentor-ue/contactos: mentor académico y responsable de su unidad económica (null si no se han capturado)
+export async function misContactos(user) {
+  const filas = await empresasDao.contactosDe(empresaDe(user))
+  const de = (tipo) => {
+    const fila = filas.find((f) => f.tipo === tipo)
+    if (!fila) return null
+    const { tipo: _tipo, ...contacto } = fila
+    return contacto
+  }
+  return { mentor_academico: de('MENTOR_ACADEMICO'), responsable: de('RESPONSABLE') }
+}
+
+// PUT /mentor-ue/contactos
+export async function actualizarMisContactos(user, b) {
+  const id = empresaDe(user)
+  const contactos = validarContactos(b)
+  await db.tx(async (t) => {
+    if (!(await empresasDao.bloquear(id, t))) throw new HttpError(404, 'Unidad económica no encontrada')
+    for (const [tipo, c] of Object.entries(contactos)) {
+      if (c) await empresasDao.guardarContacto(id, tipo, c, t)
+      else await empresasDao.borrarContacto(id, tipo, t)
+    }
+  })
+  return misContactos(user)
 }
 
 // POST /mentor-ue/iniciativas

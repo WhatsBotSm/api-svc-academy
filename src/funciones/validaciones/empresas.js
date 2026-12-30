@@ -76,3 +76,24 @@ export function validarIniciativa(b = {}) {
   }
   return d
 }
+
+// PUT /mentor-ue/contactos: { mentor_academico, responsable }. Un contacto con todo vacío queda en null (se quita).
+const REGEX_CORREO = /^\S+@\S+\.\S+$/
+function validarContacto(c, quien) {
+  const d = {
+    grado_academico: opcional(c?.grado_academico), nombre_completo: opcional(c?.nombre_completo),
+    telefono: opcional(c?.telefono), correo: opcional(c?.correo),
+  }
+  if (!Object.values(d).some(Boolean)) return null
+  if (!d.nombre_completo) throw new HttpError(400, `Escribe el nombre completo del ${quien}`)
+  if (d.correo && !REGEX_CORREO.test(d.correo)) throw new HttpError(400, `El correo del ${quien} es inválido`)
+  validarLargos([
+    [`El grado académico del ${quien}`, d.grado_academico, 100], [`El nombre del ${quien}`, d.nombre_completo, 250],
+    [`El teléfono del ${quien}`, d.telefono, 30], [`El correo del ${quien}`, d.correo, 150],
+  ])
+  return d
+}
+export const validarContactos = (b = {}) => ({
+  MENTOR_ACADEMICO: validarContacto(b.mentor_academico, 'mentor académico'),
+  RESPONSABLE: validarContacto(b.responsable, 'responsable de la unidad económica'),
+})

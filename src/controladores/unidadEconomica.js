@@ -9,6 +9,8 @@ export const responderSolicitud = asyncH(async (req, res) =>
   res.json(await solicitudes.responderComoEmpresa(req.user, req.params.id, req.body)))
 export const miEmpresa = asyncH(async (req, res) => res.json(await empresas.miEmpresa(req.user)))
 export const actualizarMiEmpresa = asyncH(async (req, res) => res.json(await empresas.actualizarMiEmpresa(req.user, req.body)))
+export const misContactos = asyncH(async (req, res) => res.json(await empresas.misContactos(req.user)))
+export const actualizarContactos = asyncH(async (req, res) => res.json(await empresas.actualizarMisContactos(req.user, req.body)))
 export const crearIniciativa = asyncH(async (req, res) => res.status(201).json(await empresas.crearMiIniciativa(req.user, req.body)))
 export const actualizarIniciativa = asyncH(async (req, res) =>
   res.json(await empresas.actualizarMiIniciativa(req.user, req.params.id, req.body)))
